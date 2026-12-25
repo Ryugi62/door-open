@@ -1,6 +1,6 @@
 // 브라우저에서 누른 뒤의 일. 처음 화면은 정적 HTML이고, 같은 view 함수로 다시 그린다.
 import { todayKST } from './domain.mjs';
-import { homeBody, doorBody, doorsFor, doorFor, card, icsText, qHref, doorHref, slip, backBand, alertBand, staleBand, weekLabel, TAP, porch, knockLabel } from './view.mjs';
+import { homeBody, doorBody, doorsFor, doorFor, card, icsText, qHref, doorHref, slip, backBand, alertBand, staleBand, weekLabel, TAP, porch, knockFull } from './view.mjs';
 import { knockEar } from './knock.mjs';
 
 const R = document.documentElement, B = document.body;
@@ -252,7 +252,7 @@ function home(qi, { render = false, push = false } = {}) {
     c.querySelector('[data-knock]')?.addEventListener('click', () => knockAt(i));
     // 두드리기 단추는 밑줄 그은 문을 따라간다. 다른 문 장면이 떠 있으면 접는다
     const kb = document.querySelector('[data-kb]');
-    if (kb) { kb.querySelector('span').textContent = knockLabel(101 + i, L[i].p.name); kb.setAttribute('aria-label', `${101 + i}호 ${L[i].p.name} 문 두드리기`); fitKb(kb, i); }
+    if (kb) { kb.setAttribute('aria-label', `${101 + i}호 ${L[i].p.name} 문 두드리기`); fitKb(kb, i); }
     const pk = document.querySelector('#porch .porch');
     if (pk && pk.dataset.k !== L[i].key) closePorch();
     if (far !== 0) {
@@ -269,7 +269,7 @@ function home(qi, { render = false, push = false } = {}) {
     knockPorch(L[i], N[i], document.getElementById('porch'), q, 101 + i);
   };
   // 이름이 길어 한 줄을 넘으면 호수와 두드리기만
-  const fitKb = (kb, i) => { const sp = kb.querySelector('span'); sp.textContent = knockLabel(101 + i, L[i].p.name); if (sp.scrollWidth > sp.clientWidth + 1) sp.textContent = `${101 + i}호 두드리기`; };
+  const fitKb = (kb, i) => { const sp = kb.querySelector('span'); sp.textContent = knockFull(101 + i, L[i].p.name); if (sp.scrollWidth > sp.clientWidth + 1) sp.textContent = `${101 + i}호 두드리기`; };
   const kb = document.querySelector('[data-kb]');
   if (kb) {
     kb.onclick = () => { if (!site || failed) return; knockNow?.(); };

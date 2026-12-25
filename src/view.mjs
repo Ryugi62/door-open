@@ -198,7 +198,9 @@ export function headline(site, q, L) {
 const KNOCK_SVG = '<svg viewBox="0 0 22 22" aria-hidden="true"><path d="M4 6q3 5 0 10M9 4q4 7 0 14" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"/><rect x="13" y="3" width="6" height="16" rx="1" fill="currentColor"/></svg>';
 // IBM Plex Sans KR 700 17px 한 글자 폭 어림. 단추 글 칸(폰 350-74, PC 400-74)을 넘으면 호수만
 const btnW = t => [...t].reduce((a, c) => a + (/[가-힣]/.test(c) ? 17 : /[0-9A-Z]/.test(c) ? 10.5 : /[a-z]/.test(c) ? 9 : 5), 0);
-export const knockLabel = (no, name) => { const full = `${no ? `${no}호 ` : ''}${name} 두드리기`; return btnW(full) > 270 ? `${no ? `${no}호 ` : ''}두드리기` : full; };
+export const knockFull = (no, name) => `${no ? `${no}호 ` : ''}${name} 두드리기`;
+// 처음 그릴 때만 쓰는 어림. 화면에서는 app.mjs fitKb가 원래 이름부터 실제 폭으로 다시 잰다
+export const knockLabel = (no, name) => { const full = knockFull(no, name); return btnW(full) > 270 ? `${no ? `${no}호 ` : ''}두드리기` : full; };
 export const knockBtn = (no, name) => `<div class="w kbw"><button type="button" class="kb" data-kb aria-label="${esc(`${no ? `${no}호 ` : ''}${name} 문 두드리기`)}">${KNOCK_SVG}<span>${esc(knockLabel(no, name))}</span></button></div>`;
 // 두드린 뒤 한 줄. 기기에 따라 app.mjs가 고른다(센서 있음, 센서 없음)
 export const TAP = { phone: '다음엔 폰 뒤를 똑똑 두드려도 이 문이 대답해요.', pc: '다음엔 K를 두 번 눌러도 돼요.' };
