@@ -154,10 +154,8 @@ test('탭을 연 직후 걸음 하나가 표본 틈으로 두 조각이 나도 �
 
 // 4차 첫 화면(SPEC A15)
 import { homeBody as hb4 } from '../src/view.mjs';
-import fs4 from 'node:fs';
 test('A15 첫 화면은 한 줄과 두드리기 단추 하나, 방법 띠 없음', () => {
-  const site = JSON.parse(fs4.readFileSync(new URL('../site/data/site.json', import.meta.url)));
-  const h = hb4(site, 0, site.built);
+  const h = hb4(site, 0, T);
   assert.ok(!h.includes('class="tap"'), '방법 띠가 남음');
   assert.ok(!h.includes('class="kick"'), '여는 순간 두 줄이 남음');
   assert.match(h, /<button[^>]*class="kb"[^>]*>.*101호 [^<]+ 두드리기/);
