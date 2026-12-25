@@ -16,6 +16,24 @@ AI에게 무료 코딩 부트캠프를 물으면 이름을 여럿 댑니다. 그
 - 시연 영상(39초, 안드로이드 크롬 화면 녹화: 복도, 폰 뒤를 두 번 두드려 받은 쪽지 두 가지, 찾은 것, 질문 바꾸기, 안내판): https://ryugi62.github.io/door-open/demo.mp4
 - 출처: GenRank.com (AI 답 원문, 나온 이름, 인용한 글, 측정 주). 모집 상태는 과정마다 공식 모집 쪽에서 사람이 확인합니다.
 
+## 실행 방법
+```
+GENRANK_API_KEY=grk_... node scripts/fetch.mjs data/raw   # 받은 주는 건너뜀, 아직 안 잰 주는 저장 안 함
+node --test tests/*.test.mjs
+node scripts/build.mjs                                      # site/ 에 정적 페이지
+pip install playwright && python -m playwright install chromium && python3 scripts/og.py site   # 공유 그림
+```
+- 키는 GitHub Actions 비밀값(`GENRANK_API_KEY`)에만 있습니다. 브라우저로 가는 파일에는 키가 없습니다.
+- `.github/workflows/weekly.yml`이 매일 한국 0시 30분에 돕니다. 새 주가 재졌으면 받고, 날짜가 바뀌어 마감이 지난 문을 닫고, 다시 만들어 GitHub Pages에 올립니다.
+- 브라우저는 그날 날짜로 상태를 다시 셉니다. 그래서 만든 날과 보는 날이 달라도 남은 날수가 맞습니다.
+
+## 쓴 GenRank.com API 경로
+부르는 곳은 `scripts/fetch.mjs` 한 파일이고, 바탕 주소는 `https://www.genrank.com/api/v2`입니다.
+- `GET https://www.genrank.com/api/v2/categories/services-education-coding/questions` 지금 재는 질문 목록(8개)
+- `GET https://www.genrank.com/api/v2/questions/{slug}/results?week=YYYY-MM-DD` 주마다 AI 답 원문, 나온 이름(entities), 인용한 글(citations)
+- 링크: 질문 `https://www.genrank.com/ko-kr/q/{slug}`, 브랜드 `https://www.genrank.com/ko-kr/e/{entity slug}`, 카테고리 `https://www.genrank.com/ko-kr/c/services-education-coding`
+- 젠랭크 사이트 화면은 긁지 않습니다. 받은 답은 저장소에 올리지 않고(지수 재배포 금지), 화면에 쓰는 이름, 개수, 한 문장만 사이트에 넣습니다.
+
 ## 이 서비스가 아니면 몰랐을 것 (2026년 12월 20일 주 측정, 무료 질문)
 - AI가 자주 권한 문 14개 중 열린 걸 확인한 문은 3개(12월 25일 기준). 42서울 하나는 공식 쪽에서 모집 공지를 찾지 못해 확인 안 됨으로 두었습니다.
 - 네이버 부스트캠프는 재 본 9주 내내 AI 답에 나왔고(최근 4주 답 24개 중 13개), 2026년에는 문을 열지 않았습니다. 12월 20일 답에서 이 이름을 댄 AI 4곳 중 3곳은 올해 안 연다는 말을 하지 않았습니다.
@@ -105,23 +123,6 @@ PC 1280: ![](docs/phone/1280-night-home.png)
 - 한 이름 아래 과정이 여럿이면(코드잇 스프린트, 내일배움캠프) 과정마다 마감을 적습니다. 하나라도 받으면 열린 문이고, 남은 마감 중 가장 이른 날을 보입니다.
 - 아직 공식 쪽을 찾아보지 않은 곳은 확인하지 않았다고 적습니다. 찾아봤는데 없던 곳과 섞지 않습니다.
 - 모집 상태는 공식 쪽에서 본 날을 문마다 적습니다. 마감이 지난 문은 다시 확인하기 전까지 저절로 닫힘이 됩니다. 나무위키나 기사만 있으면 확인 안 됨으로 둡니다.
-
-## 쓴 GenRank API
-- `GET /api/v2/categories/services-education-coding/questions` 질문 목록
-- `GET /api/v2/questions/{slug}/results?week=YYYY-MM-DD` 주마다 AI 답 원문, 나온 이름(entities), 인용한 글(citations)
-- 링크: 질문 `https://www.genrank.com/ko-kr/q/{slug}`, 브랜드 `https://www.genrank.com/ko-kr/e/{entity slug}`, 카테고리 `https://www.genrank.com/ko-kr/c/services-education-coding`
-- 젠랭크 사이트 화면은 긁지 않습니다. 받은 답은 저장소에 올리지 않고(지수 재배포 금지), 화면에 쓰는 이름, 개수, 한 문장만 사이트에 넣습니다.
-
-## 실행
-```
-GENRANK_API_KEY=grk_... node scripts/fetch.mjs data/raw   # 받은 주는 건너뜀, 아직 안 잰 주는 저장 안 함
-node --test tests/*.test.mjs
-node scripts/build.mjs                                      # site/ 에 정적 페이지
-pip install playwright && python -m playwright install chromium && python3 scripts/og.py site   # 공유 그림
-```
-- 키는 GitHub Actions 비밀값(`GENRANK_API_KEY`)에만 있습니다. 브라우저로 가는 파일에는 키가 없습니다.
-- `.github/workflows/weekly.yml`이 매일 한국 0시 30분에 돕니다. 새 주가 재졌으면 받고, 날짜가 바뀌어 마감이 지난 문을 닫고, 다시 만들어 GitHub Pages에 올립니다.
-- 브라우저는 그날 날짜로 상태를 다시 셉니다. 그래서 만든 날과 보는 날이 달라도 남은 날수가 맞습니다.
 
 ## 화면에서 알리는 것
 - 새 측정을 2주 넘게 못 받으면 아래에 그 주 측정이라고 적습니다.
