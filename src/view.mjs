@@ -126,6 +126,9 @@ export function weekBars(site, q, p, today) {
 }
 const toldFor = (site, p, q) => p.told && p.told.week === site.weeks[site.weeks.length - 1] && p.told.q === q.key;
 
+// Sunflower 700 23px, 글자 사이 -0.46px에서 잰 한 글자 폭으로 줄 폭을 어림한다
+const lineW = t => [...t].reduce((a, c) => a + (/[가-힣]/.test(c) ? 20.24 : /[0-9]/.test(c) ? 12.42 : /[A-Z]/.test(c) ? 12.71 : /[a-z]/.test(c) ? 9.94 : c === ' ' ? 4.6 : 5.59), 0);
+
 // 첫 화면에서 찾은 것(정한모양.md 2차 3번). 복도 바로 아래, 이야기 칸 위
 export function finding(site, q, L, today) {
   const last = weekLabel(site.weeks[site.weeks.length - 1]);
@@ -135,10 +138,14 @@ export function finding(site, q, L, today) {
   if (!f) return `<div class="w"><section class="find" aria-label="이 질문에서 찾은 것"><div><p class="fl">이 질문에서 찾은 것, ${last}</p>${sum}</div></section></div>`;
   const d = f.d, W = weekBars(site, q, d.p, today);
   const named = f.k === f.measured ? `${f.measured}주 내내` : `재 본 ${f.measured}주 중 ${f.k}주`;
+  // 첫 줄이 폰 글 칸(390 폭, 350px)을 넘으면 폰만 이름 줄로 나눈다(질문8개-0130/정한자리.md). PC는 지금 꼴
+  const pcT = `${nm(d.p.name)}, ${named} 권했는데<br>원서 받은 날은 ${f.days}일`;
+  const title = lineW(`${d.p.name}, ${named} 권했는데`) > 350
+    ? `<span class="tpc">${pcT}</span><span class="tph">${nm(d.p.name)},<br>${f.k === f.measured ? '매주' : `${f.k}주`} 권했는데 원서 받은 날은 ${f.days}일</span>` : pcT;
   const tt = toldFor(site, d.p, q) ? esc(d.p.told.text.replace(/ 말한 곳은.*$/, '').replace(/답에서/, '주에').replace('하지 않았어요', '안 했어요')) : '';
   // PC는 회색 줄 안 그대로(.tl), 폰은 두 줄 칸 바로 아래 새 줄(.ck2). 보이는 건 늘 하나(style.css 12/26)
   const told = tt ? `<p class="ck ck2">${tt}</p>` : '', inl = tt ? `<span class="tl"> ${tt}</span>` : '';
-  return `<div class="w"><section class="find" aria-label="이 질문에서 찾은 것"><div><p class="fl">이 질문에서 찾은 것, ${last}</p><h2 class="d">${nm(d.p.name)}, ${named} 권했는데<br>원서 받은 날은 ${f.days}일</h2><p class="ck">최근 4주 답 ${q.answers}개 중 ${d.n}개에 나왔어요.${inl}</p></div><div>${W.html}${told}${sum}<p class="lks"><a href="${esc(doorHref(site, d, q))}">이 문 보기</a>${gl('GenRank.com 주별 기록', grQ(q.slug))}</p></div></section></div>`;
+  return `<div class="w"><section class="find" aria-label="이 질문에서 찾은 것"><div><p class="fl">이 질문에서 찾은 것, ${last}</p><h2 class="d">${title}</h2><p class="ck">최근 4주 답 ${q.answers}개 중 ${d.n}개에 나왔어요.${inl}</p></div><div>${W.html}${told}${sum}<p class="lks"><a href="${esc(doorHref(site, d, q))}">이 문 보기</a>${gl('GenRank.com 주별 기록', grQ(q.slug))}</p></div></section></div>`;
 }
 
 // 문 두드리기 쪽지(정한모양.md 2차 5번). AI가 한 말과 문 안의 대답. 답 원문이 없으면 null

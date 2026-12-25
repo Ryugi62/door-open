@@ -161,3 +161,21 @@ test('찾은 것: told 문장은 두 줄 칸 아래 ck2로', { skip: !fs.existsS
   }
   assert.ok(withTold >= 1, 'told 있는 질문이 하나는 있어야 시험이 의미 있음');
 });
+
+// 질문 여덟 개 폰 제목(12/26 질문8개-0130/정한자리.md): 첫 줄이 350px 넘는 문만 폰 긴 꼴을 같이 만든다
+test('찾은 것: 긴 이름 문은 폰 긴 꼴(tph)과 PC 꼴(tpc)을 같이, 짧은 문은 지금 꼴 하나', { skip: !fs.existsSync(new URL('../site/data/site.json', import.meta.url)) }, () => {
+  const site = JSON.parse(fs.readFileSync(new URL('../site/data/site.json', import.meta.url), 'utf8'));
+  let long = 0;
+  for (const q of site.questions) {
+    const h = finding(site, q, doorsFor(site, q, site.built), site.built);
+    const t = h.match(/<h2 class="d">(.*?)<\/h2>/);
+    if (!t) continue;
+    if (!t[1].includes('tph')) { assert.doesNotMatch(t[1], /tpc/); continue; }
+    long++;
+    const pc = t[1].match(/<span class="tpc">(.*?)<\/span>/)[1], ph = t[1].match(/<span class="tph">(.*?)<\/span>/)[1];
+    assert.match(pc, /^.+, (\d+주 내내|재 본 \d+주 중 \d+주) 권했는데<br>원서 받은 날은 \d+일$/);
+    assert.match(ph, /^.+,<br>(매주|\d+주) 권했는데 원서 받은 날은 \d+일$/);
+    assert.equal(pc.split(',')[0], ph.split(',')[0], '이름은 같다');
+  }
+  assert.ok(long >= 1, '긴 꼴 질문이 하나는 있어야 시험이 의미 있음');
+});

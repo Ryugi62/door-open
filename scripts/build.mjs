@@ -19,7 +19,7 @@ const CHIPS = [
   ['backend', 'education-coding-best-backend', '백엔드', '백엔드 부트캠프'],
   ['frontend', 'education-coding-best-frontend', '프론트엔드', '프론트엔드 부트캠프'],
   ['data-ai', 'education-coding-best-data-ai', '데이터·AI', '데이터와 AI 부트캠프'],
-  ['jobs', 'education-coding-best-employment-support', '취업 연계', '취업을 잘 이어 주는 부트캠프'],
+  ['jobs', 'education-coding-best-employment-support', '취업 연계', '취업 연계 부트캠프'],
   ['online', 'education-coding-best-online-bootcamp', '온라인', '온라인 부트캠프'],
   ['rank', 'education-coding-best-general', '순위', '코딩 부트캠프 순위'],
 ];
