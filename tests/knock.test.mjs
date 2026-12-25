@@ -1,7 +1,6 @@
 // 3차(정한모양.md 3차 1번): 폰 뒤 두 번 두드리기, 복도 안내판, 열린 문도 대답
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import fs from 'node:fs';
 import { knockEar } from '../src/knock.mjs';
 import { homeBody, doorBody, doorsFor, slip, card } from '../src/view.mjs';
 
@@ -41,8 +40,16 @@ test('노크 뒤 1.2초와 손가락이 닿은 동안은 듣지 않는다', () =
   assert.equal(feed(knockEar(), 3, [[1, 6], [1.25, 6]]).length, 1);
 });
 
-const site = JSON.parse(fs.readFileSync(new URL('../site/data/site.json', import.meta.url), 'utf8'));
+// 작은 자료: 열린 문 하나(답 원문 있음), 닫힌 문 하나, 안 연 문 하나. 만들기 전에도 돈다
 const T = '2026-12-25';
+const prog = (key, name, x) => ({ key, name, names: [name], kind: 'door', checked: '2026-12-24', complete: true, url: `https://example.com/${key}`, home: 'free', ...x });
+const site = { base: '/door-open/', repo: '', weeks: ['2026-12-06', '2026-12-13', '2026-12-20'], programs: {
+  likelion: prog('likelion', '멋쟁이사자처럼', { state: 'open', periods: [{ start: '2026-12-01', end: '2026-12-27' }] }),
+  ssafy: prog('ssafy', 'SSAFY', { state: 'closed', periods: [{ start: '2026-10-26', end: '2026-11-09' }], guess: { open: '2027-04-27', text: '4월 말' } }),
+  boost: prog('boost', '네이버 부스트캠프', { state: 'off', off_year: 2026, periods: [] }),
+}, questions: [{ key: 'free', slug: 's', chip: '무료', phrase: '무료 코딩 부트캠프', answers: 24, counts: { likelion: 4, ssafy: 13, boost: 13 }, ai: { likelion: '011', ssafy: '111', boost: '111' }, free: [], not: [],
+  quotes: { likelion: { text: '멋쟁이사자처럼 부트캠프는 비전공자에게 좋아요.', name: '멋쟁이사자처럼', model: '구글 AI 개요', week: '2026-12-20', cites: [] } },
+  doors: [{ key: 'likelion', n: 4 }, { key: 'ssafy', n: 13 }, { key: 'boost', n: 13 }] }] };
 
 test('첫 화면 목록은 호수가 붙은 안내판이고 AI 권한 수를 줄마다 적지 않는다', () => {
   const h = homeBody(site, 0, T), L = doorsFor(site, site.questions[0], T);
