@@ -6,7 +6,7 @@
 // 오래 비었으면 그사이에 내려갔다고 보고, 바탕 세기는 조용한 표본만으로 시간에 맞춰 잰다.
 // 똑은 짧다. min 위에 머문 표본들이 knockMax보다 길게 걸치면 미는 힘이다. 길게 민 것 가운데 표본이 비면 둘로 갈라져 보이므로(12/26 검수),
 // 똑인지는 값이 내려간 뒤(또는 다음 묶음이 올라선 뒤) 그 묶음의 길이를 보고 정한다. 그래서 대답은 두 번째 똑이 끝난 다음 표본에 나온다.
-export function knockEar({ min = 2.2, ratio = 3, gapMin = 120, gapMax = 600, rest = 1200, walk = 1.5, ring = 90, knockMax = 100, knockTight = 40, splitQuiet = 100, gapLost = 60 } = {}) {
+export function knockEar({ min = 2.2, ratio = 3, gapMin = 120, gapMax = 600, rest = 1200, walk = 1.5, still = 0.5, ring = 90, knockMax = 100, knockTight = 40, splitQuiet = 100, gapLost = 60 } = {}) {
   let hist = [], first = null, lastSpike = -1e9, quietUntil = -1e9, held = false;
   let prevT = -1e9, prevM = 0, run = null; // run = { start, last, ok } 지금 min 위에 있는 묶음
   // 묶음 하나가 끝났을 때: 짧고 조건에 맞았으면 똑 하나. 두 번째 똑이면 true
@@ -29,6 +29,9 @@ export function knockEar({ min = 2.2, ratio = 3, gapMin = 120, gapMax = 600, res
     feed(m, t) {
       // 걷는지는 1초 평균으로 본다. 탭을 연 직후라 표본이 1초가 안 되면 0.5초로 나눈다(짧은 기록에서 똑 두 번이 평균을 차지했다)
       const avg1 = timeAvg(hist, t, 1000, min, gapLost, Infinity, 500), base = timeAvg(hist, t, 300, min, gapLost, min);
+      // 똑 사이의 바탕(센 표본 뺀 1초 평균)이 still보다 크면 걷거나 흔드는 중이다. 폰을 두거나 손에 든 채 치면 바탕이 0~0.3이고,
+      // 걸을 때는 발걸음 사이에도 0.6~1이 남는다(12/26 검수 표본: 0.5초마다 3.5, 사이 0.8에 608ms 대답). 발걸음만 보면 짧은 똑과 같아 가를 수 없다
+      const calm = timeAvg(hist, t, 1000, min, gapLost, min), moving = avg1 > walk || calm > still;
       const lost = t - prevT > gapLost, up = m > min;
       // 표본이 gapLost보다 오래 비었으면 그사이에 내려갔다고 본다(탭을 연 직후 첫 똑의 내려간 표본을 못 받는다)
       let hit = false;
@@ -38,7 +41,7 @@ export function knockEar({ min = 2.2, ratio = 3, gapMin = 120, gapMax = 600, res
       const quietBefore = split ? t - run.last : undefined;
       if (run && (!up || lost)) { if (split) run.tight = true; hit = close(run, t); run = null; }
       if (up && !run) {
-        const ok = !held && t >= quietUntil && avg1 <= walk && m > ratio * base && t - lastSpike > ring;
+        const ok = !held && t >= quietUntil && !moving && m > ratio * base && t - lastSpike > ring;
         if (ok) lastSpike = t;
         run = { start: t, last: t, ok, tight: split, quietBefore };
       } else if (up) run.last = t;
@@ -46,7 +49,7 @@ export function knockEar({ min = 2.2, ratio = 3, gapMin = 120, gapMax = 600, res
       hist.push([t, m]);
       while (hist.length > 1 && t - hist[1][0] > 1000) hist.shift();
       // 걷거나 흔드는 중. 똑 한가운데서는 그 똑이 평균을 키우므로, 걷는지는 올라선 때(run.ok) 보고 끝날 때까지 다시 안 본다
-      if (avg1 > walk && !hit && !run) first = null;
+      if (moving && !hit && !run) first = null;
       return hit;
     },
   };

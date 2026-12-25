@@ -126,3 +126,14 @@ test('아주 빨리 두 번 친 것이 표본 틈으로 늘어나도 노크가 �
   const s = [[705.4, 0], [726, 0], [740.1, 0], [755.4, 0], [774.7, 6], [788.7, 6], [813.3, 6], [900.2, 6], [900.4, 6], [905.3, 0], ...calm(933, 2500)];
   assert.equal(raw(knockEar(), [...calm(300, 700), ...s]).length, 0);
 });
+test('0.5초마다 걷는 흔들림(세기 3.5, 사이 0.8)에는 대답하지 않는다', () => {
+  // 12/26 검수자 표본 t.mjs 걷기 줄: 2908a12는 608ms에 대답했다
+  const s = []; for (let t = 0; t < 4000; t += 16) s.push([t, t % 500 < 100 ? 3.5 : 0.8]);
+  assert.equal(raw(knockEar(), s).length, 0);
+  const w = []; for (let t = 0; t < 4000; t += 16) w.push([t, t % 500 < 50 ? 5 : 0.6]);
+  assert.equal(raw(knockEar(), w).length, 0, '좁은 걸음 0.05초, 사이 0.6');
+});
+test('손에 들고 잔떨림(0.3)이 있어도 두 번 친 것은 대답한다', () => {
+  const s = []; for (let t = 0; t < 2500; t += 16) s.push([t, (t >= 1000 && t < 1020) || (t >= 1250 && t < 1270) ? 6 : 0.3 * (1 + 0.3 * Math.sin(t))]);
+  assert.equal(raw(knockEar(), s).length, 1);
+});
