@@ -199,8 +199,9 @@ function home(qi, { render = false, push = false } = {}) {
     if (nOpen) { pick(0, 1); document.querySelector('.hall').scrollIntoView({ block: 'center', behavior: smooth() }); }
     else { const f = document.getElementById('free'); f.open = true; f.scrollIntoView({ block: 'center', behavior: smooth() }); }
   };
-  // far: 0 처음, 1 그 문 앞으로, 2 돌아와서 되살림
-  const pick = (i, far) => {
+  // far: 0 처음, 1 그 문 앞으로, 2 돌아와서 되살림. wait: 복도를 굴리기 전 기다릴 ms(두 번 누르기 받는 동안 복도를 밀지 않는다)
+  let rollT = 0;
+  const pick = (i, far, wait = 0) => {
     const e = N[i]; if (!e) return;
     document.querySelector('.door.sel')?.classList.remove('sel');
     e.classList.add('sel');
@@ -211,7 +212,9 @@ function home(qi, { render = false, push = false } = {}) {
     if (far !== 0) {
       if (far !== 2) { if (L[i].st.s !== 'o') knock(e); history.replaceState({ k: L[i].key }, ''); }
       const r = e.parentNode, padL = parseFloat(getComputedStyle(r).paddingLeft) || 20;
-      r.scrollTo({ left: e.offsetLeft - padL - (far ? 0 : Math.min(e.offsetLeft - padL, 60)), behavior: far === 2 ? 'auto' : smooth() });
+      const roll = () => r.scrollTo({ left: e.offsetLeft - padL - (far ? 0 : Math.min(e.offsetLeft - padL, 60)), behavior: far === 2 ? 'auto' : smooth() });
+      clearTimeout(rollT);
+      wait ? rollT = setTimeout(roll, wait) : roll();
     }
   };
   const knockAt = i => {
@@ -219,12 +222,13 @@ function home(qi, { render = false, push = false } = {}) {
     if (!N[i].classList.contains('sel')) pick(i);
     knockSlip(L[i], N[i], c.querySelector('.slipbox'), q);
   };
-  // 첫 번째 누르기에 복도가 밀려 두 번째가 옆문에 닿아도, 0.35초 안이면 처음 누른 문을 두드린다
+  // 두 번 누르기(정한모양.md 2차 5번): 첫 누르기 뒤 0.4초는 복도를 굴리지 않고, 그 안의 두 번째 누르기는 옆문에 닿아도 처음 누른 문이 받는다
+  const TWICE = 400;
   let lastT = 0, lastI = -1;
   N.forEach((e, i) => e.onclick = () => {
     const t = performance.now();
-    if (t - lastT < 350 && lastI >= 0) { const j = lastI; lastT = 0; lastI = -1; knockAt(j); }
-    else { lastT = t; lastI = i; pick(i); }
+    if (t - lastT < TWICE && lastI >= 0) { const j = lastI; lastT = 0; lastI = -1; knockAt(j); }
+    else { lastT = t; lastI = i; pick(i, undefined, TWICE); }
   });
   knockNow = () => { const i = N.findIndex(e => e.classList.contains('sel')); if (i >= 0) knockAt(i); };
   tapText();
@@ -237,7 +241,13 @@ function home(qi, { render = false, push = false } = {}) {
   });
   document.querySelectorAll('.q a').forEach(b => b.onkeydown = ev => { if (ev.key === ' ') { ev.preventDefault(); b.click(); } });
   const off = L.findIndex(d => d.st.s === 'x');
-  document.getElementById('off')?.addEventListener('click', () => pick(off, 1));
+  // 안내판 아래 단추: 폰에서는 복도가 한참 위라 복도가 보이게 올린 뒤 그 문 앞으로 간다
+  document.getElementById('off')?.addEventListener('click', () => {
+    const h = document.querySelector('.hall'), r = h.getBoundingClientRect();
+    const up = r.top < 0 || r.bottom > innerHeight;
+    pick(off, 1, up && !reduce ? 450 : 0); // 사파리는 두 부드러운 굴림이 겹치면 위로 올리기를 멈춰서, 올라간 뒤 옆으로 간다
+    if (up) requestAnimationFrame(() => h.scrollIntoView({ block: 'start', behavior: smooth() })); // 이야기 칸이 바뀐 뒤 올린다
+  });
   const kept = L.findIndex(d => d.key === history.state?.k); // 문 쪽에 갔다 돌아오면 보던 문
   kept > 0 ? pick(kept, 2) : pick(0, 0);
   openDoors();
