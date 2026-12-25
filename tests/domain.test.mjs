@@ -70,6 +70,10 @@ test('답 원문에서 이름이 든 한 문장을 꺼낸다', () => {
   const t = '무료 과정은 많습니다.\n- **SSAFY**: 삼성전자 주관으로 1년간 진행됩니다. 다른 문장.';
   assert.equal(quoteSentence(t, ['SSAFY']).text, 'SSAFY: 삼성전자 주관으로 1년간 진행됩니다.');
   assert.equal(quoteSentence('없음', ['SSAFY']), null);
+  // 이름 뒤 출처 표시를 지울 때 조사 앞 빈칸이 남지 않는다(12/20 SW마에스트로 쪽지)
+  const u = '과기정통부 주관의 SW마에스트로 _WKEma5fUOM2GptQP9vOIyAk_38 는 팀 프로젝트를 합니다. 현대 소프티어 부트캠프 _WKEma5fUOM2GptQP9vOIyAk_37 는 짧아요.';
+  assert.equal(quoteSentence(u, ['SW마에스트로']).text, '과기정통부 주관의 SW마에스트로는 팀 프로젝트를 합니다.');
+  assert.equal(quoteSentence(u, ['소프티어']).text, '현대 소프티어 부트캠프는 짧아요.');
 });
 
 test('글 제목의 지난 해', () => {

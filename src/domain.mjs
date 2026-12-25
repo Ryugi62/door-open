@@ -149,7 +149,7 @@ export const checkedAgo = (p, today) => p && p.checked ? d2n(today) - d2n(p.chec
 
 // 답 원문에서 이름이 든 한 문장
 export function quoteSentence(text, names) {
-  const clean = String(text || '').replace(/\*\*|__|`|#+ /g, '').replace(/\[(\d+)\]/g, '').replace(/\s*_[A-Za-z0-9-]{12,}_\d+\s*(?=[,.\s]|$)/g, '').replace(/ +([,.])/g, '$1').replace(/(특징|지원 혜택|장점|주요 특징)\s*:\s*/g, '');
+  const clean = String(text || '').replace(/\*\*|__|`|#+ /g, '').replace(/\[(\d+)\]/g, '').replace(/\s*_[A-Za-z0-9-]{12,}_\d+\s+(?=(?:은|는|이|가|을|를|의|와|과|도|에서|에|으로|로|처럼|보다|만)(?=[\s,.]|$))/g, '').replace(/\s*_[A-Za-z0-9-]{12,}_\d+\s*(?=[,.\s]|$)/g, '').replace(/ +([,.])/g, '$1').replace(/(특징|지원 혜택|장점|주요 특징)\s*:\s*/g, '');
   const parts = clean.split(/(?<=[.!?。])\s+|\n+/).map(s => s.replace(/^\s*[-*•\d.)]+\s*/, '').trim()).filter(Boolean);
   for (const n of [...names].sort((a, b) => b.length - a.length)) {
     const i = parts.findIndex(s => s.includes(n) && !/GenRank|젠랭크/i.test(s)); // 젠랭크 순위를 되읊은 문장은 뺀다

@@ -124,6 +124,14 @@ addEventListener('touchcancel', () => ear.hold(false), { passive: true, capture:
 addEventListener('scroll', () => ear.quiet(performance.now(), 300), { passive: true, capture: true });
 let lastK = 0;
 addEventListener('keydown', e => {
+  if (e.key === 'Escape') { // 열린 쪽지는 Esc로 접는다
+    const bx = [...document.querySelectorAll('.slipbox')].find(b => b.querySelector('.slip'));
+    if (!bx) return;
+    const inside = bx.contains(document.activeElement);
+    bx.innerHTML = '';
+    if (inside) bx.parentNode.querySelector('[data-knock]')?.focus({ preventScroll: true });
+    return;
+  }
   if (e.key !== 'k' && e.key !== 'K' && e.key !== 'ㅏ') return;
   if (e.metaKey || e.ctrlKey || e.altKey || e.repeat || e.target.closest?.('input,textarea,[contenteditable]')) return;
   const t = performance.now();
@@ -378,7 +386,7 @@ async function load() {
   site = got;
   if (FORCE === 'empty') { const q = site.questions[route().qi]; q.doors = []; }
   if (FORCE === 'stale') { site.weeks = site.weeks.slice(0, -2); for (const q of site.questions) for (const k in q.ai) q.ai[k] = q.ai[k].slice(0, -2); }
-  seenWeek = store('seenWeek'); store('seenWeek', site.weeks[site.weeks.length - 1]);
+  seenWeek = store('seenWeek'); if (!FORCE) store('seenWeek', site.weeks[site.weeks.length - 1]); // 시험용 꼬리로 본 주는 기억하지 않는다
   removeEventListener('click', onEarly, true);
   start(true);
   if (early) document.querySelector(early)?.click();

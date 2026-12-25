@@ -93,6 +93,8 @@ PC 1280: ![](docs/phone/1280-night-home.png)
 | 이 질문 답에 문으로 셀 이름이 없음 | [q/gov/?state=empty](https://ryugi62.github.io/door-open/q/gov/?state=empty) | ![](docs/states/390-night-empty.png) |
 | 없는 주소 | [없는 쪽](https://ryugi62.github.io/door-open/door/none/) | ![](docs/states/390-404.png) |
 
+시험용 꼬리가 붙은 주소는 그 상태를 일부러 만들어 보여 줍니다. ?state=fail에서 다시 받기를 눌러도 꼬리 때문에 계속 못 받음으로 나오고, 꼬리를 떼면 바로 받습니다. 시험용 꼬리로 연 쪽은 지난번 본 주를 기억하지 않아서, 다른 쪽을 열어도 새 측정이 들어왔다는 띠가 붙지 않습니다.
+
 ## 어떻게 세나
 1. 질문 8개(젠랭크 코딩 부트캠프 카테고리에서 지금 재는 질문)의 주별 답을 받습니다. 12월 6일 주부터 빠진 AI 두 곳(Copilot, Google AI Mode)은 어느 주든 세지 않습니다. 그래서 최근 4주 답은 질문마다 24개입니다(취업 연계만 답 하나를 못 받아 23개).
 2. 같은 과정의 다른 이름을 합칩니다(KT 에이블스쿨과 KT AIVLE School 등, `programs.yml`). 한 답에서는 한 번만 셉니다.
