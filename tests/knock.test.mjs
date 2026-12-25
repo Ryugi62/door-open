@@ -106,3 +106,18 @@ test('열린 문도 두드리면 들어오세요라고 대답한다', () => {
   assert.match(card(site, o, q, T), /data-knock/);
   assert.match(doorBody(site, o.key, 0, T), /data-knock/);
 });
+
+// 12/26 검수: 길게 민 것 가운데 표본이 비면(탭을 연 직후 화면 그리는 중) 똑 두 번으로 세던 것
+function raw(ear, samples) { const hits = []; for (const [t, m] of samples) if (ear.feed(m, t)) hits.push(t); return hits; }
+const calm = (a, b, dt = 16) => { const r = []; for (let t = a; t < b; t += dt) r.push([t, 0.05]); return r; };
+test('길게 민 것 가운데 표본이 비어도 똑 두 번이 아니다', () => {
+  let s = calm(0, 500); for (let t = 500; t < 900; t += 16) { if (t > 600 && t < 720) continue; s.push([t, 6]); } s.push(...calm(900, 2500));
+  assert.equal(raw(knockEar(), s).length, 0, '0.4초 민 것 + 가운데 120ms 빔');
+  s = calm(0, 500); for (let t = 500; t < 900; t += 16) { if (t > 560 && t < 640) continue; if (t > 700 && t < 800) continue; s.push([t, 6]); } s.push(...calm(900, 2500));
+  assert.equal(raw(knockEar(), s).length, 0, '0.4초 민 것 + 두 번 빔');
+  s = calm(0, 500); for (let t = 500; t < 800; t += 16) { if (t > 580 && t < 700) continue; s.push([t, 6]); } s.push(...calm(800, 2500));
+  assert.equal(raw(knockEar(), s).length, 0, '0.3초 민 것 + 가운데 120ms 빔');
+});
+test('탭을 연 직후 첫 똑 뒤 표본이 비어도 두 번 친 것은 대답한다', () => {
+  assert.equal(raw(knockEar(), [[0, 0.05], [150, 0.05], [400, 6], [600, 6], [616, 0.05], ...calm(632, 2500)]).length, 1);
+});

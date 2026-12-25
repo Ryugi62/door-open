@@ -4,32 +4,46 @@
 // 똑 하나 = 조용하다가 min을 넘는 순간(올라선 때). 탭을 연 직후에는 화면을 그리느라 표본이 100ms 넘게 빌 때가 있어,
 // 첫 똑에서 값이 내려간 표본을 못 받고 바로 두 번째 똑을 받는다(12/25 안드로이드 크롬 기록). 그래서 표본이 gapLost보다
 // 오래 비었으면 그사이에 내려갔다고 보고, 바탕 세기는 조용한 표본만으로 시간에 맞춰 잰다.
-export function knockEar({ min = 2.2, ratio = 3, gapMin = 120, gapMax = 600, rest = 1200, walk = 1.5, ring = 90, push = 150, gapLost = 60 } = {}) {
+// 똑은 짧다. min 위에 머문 표본들이 knockMax보다 길게 걸치면 미는 힘이다. 길게 민 것 가운데 표본이 비면 둘로 갈라져 보이므로(12/26 검수),
+// 똑인지는 값이 내려간 뒤(또는 다음 묶음이 올라선 뒤) 그 묶음의 길이를 보고 정한다. 그래서 대답은 두 번째 똑이 끝난 다음 표본에 나온다.
+export function knockEar({ min = 2.2, ratio = 3, gapMin = 120, gapMax = 600, rest = 1200, walk = 1.5, ring = 90, knockMax = 100, knockTight = 40, gapLost = 60 } = {}) {
   let hist = [], first = null, lastSpike = -1e9, quietUntil = -1e9, held = false;
-  let prevT = -1e9, prevM = 0, upSince = null;
+  let prevT = -1e9, prevM = 0, run = null; // run = { start, last, ok } 지금 min 위에 있는 묶음
+  // 묶음 하나가 끝났을 때: 짧고 조건에 맞았으면 똑 하나. 두 번째 똑이면 true
+  const close = (r, t) => {
+    const long = r.last - r.start > (r.tight ? knockTight : knockMax);
+    if (long) first = null;
+    if (!r.ok || held || t < quietUntil || long) return false;
+    if (first !== null && r.start - first > gapMax) first = null;
+    if (first !== null && r.start - first >= gapMin) { first = null; quietUntil = t + rest; return true; }
+    first = r.start;
+    return false;
+  };
   return {
     // 손가락이 화면에 닿은 동안, 복도를 미는 동안은 듣지 않는다
-    hold(v) { held = !!v; if (held) first = null; },
-    quiet(now, ms = rest) { quietUntil = Math.max(quietUntil, now + ms); first = null; },
+    hold(v) { held = !!v; if (held) { first = null; run = null; } },
+    quiet(now, ms = rest) { quietUntil = Math.max(quietUntil, now + ms); first = null; run = null; },
     feed(m, t) {
       // 걷는지는 1초 평균으로 본다. 탭을 연 직후라 표본이 1초가 안 되면 0.5초로 나눈다(짧은 기록에서 똑 두 번이 평균을 차지했다)
       const avg1 = timeAvg(hist, t, 1000, min, gapLost, Infinity, 500), base = timeAvg(hist, t, 300, min, gapLost, min);
       const lost = t - prevT > gapLost, up = m > min;
-      const rise = up && (prevM <= min || lost);
-      // 이어진 표본으로 min 위에 머문 시간. 길게 미는 힘이면 똑이 아니다
-      if (!up) upSince = null; else if (rise) upSince = t;
+      // 표본이 gapLost보다 오래 비었으면 그사이에 내려갔다고 본다(탭을 연 직후 첫 똑의 내려간 표본을 못 받는다)
+      let hit = false;
+      // 올라선 채 표본이 비고 다시 올라선 채면 똑 두 번일 수도, 민 것이 끊긴 것일 수도 있다. 그때는 두 조각 모두 knockTight 안이어야 똑이다
+      // (12/25 기록: 진짜 두 번 친 것은 조각이 11ms·3ms였다)
+      const split = !!run && up && lost;
+      if (run && (!up || lost)) { if (split) run.tight = true; hit = close(run, t); run = null; }
+      if (up && !run) {
+        const ok = !held && t >= quietUntil && avg1 <= walk && m > ratio * base && t - lastSpike > ring;
+        if (ok) lastSpike = t;
+        run = { start: t, last: t, ok, tight: split };
+      } else if (up) run.last = t;
       prevT = t; prevM = m;
       hist.push([t, m]);
       while (hist.length > 1 && t - hist[1][0] > 1000) hist.shift();
-      if (held || t < quietUntil) return false;
-      if (avg1 > walk) { first = null; return false; } // 걷거나 흔드는 중
-      if (up && !rise && t - upSince > push) { first = null; return false; }
-      if (first !== null && t - first > gapMax) first = null;
-      if (!(rise && m > ratio * base && t - lastSpike > ring)) return false;
-      lastSpike = t;
-      if (first !== null && t - first >= gapMin) { first = null; quietUntil = t + rest; return true; }
-      first = t;
-      return false;
+      // 걷거나 흔드는 중. 똑 한가운데서는 그 똑이 평균을 키우므로, 걷는지는 올라선 때(run.ok) 보고 끝날 때까지 다시 안 본다
+      if (avg1 > walk && !hit && !run) first = null;
+      return hit;
     },
   };
 }
