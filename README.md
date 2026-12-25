@@ -44,6 +44,9 @@ pip install playwright && python -m playwright install chromium && python3 scrip
 - 그 주를 젠랭크가 못 쟀으면 두 줄 칸에 가로줄을 긋습니다.
 - 질문에 AI가 부른 이름이 없으면 문 없는 복도와 그 말을 보입니다.
 
+## 폰과 PC에서 본 것
+폭 320~430 일곱 가지와 PC, 안드로이드 크롬(시뮬레이터)에서 눌러 본 결과와 사진: [docs/device.md](docs/device.md)
+
 ## 폴더
 - `src/domain.mjs` 세는 규칙(파일, 네트워크, 화면을 모름). 만들기와 브라우저가 같이 씁니다
 - `src/view.mjs` 화면 글과 HTML. 정적 페이지와 누른 뒤 화면이 같은 함수를 씁니다
