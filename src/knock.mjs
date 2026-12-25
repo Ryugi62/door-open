@@ -6,9 +6,9 @@
 // 오래 비었으면 그사이에 내려갔다고 보고, 바탕 세기는 조용한 표본만으로 시간에 맞춰 잰다.
 // 똑은 짧다. min 위에 머문 표본들이 knockMax보다 길게 걸치면 미는 힘이다. 길게 민 것 가운데 표본이 비면 둘로 갈라져 보이므로(12/26 검수),
 // 똑인지는 값이 내려간 뒤(또는 다음 묶음이 올라선 뒤) 그 묶음의 길이를 보고 정한다. 그래서 대답은 두 번째 똑이 끝난 다음 표본에 나온다.
-export function knockEar({ min = 2.2, ratio = 3, gapMin = 120, gapMax = 600, rest = 1200, walk = 1.5, still = 0.5, calmMs = 400, calmAfter = 150, ring = 90, knockMax = 100, knockTight = 40, splitQuiet = 100, gapLost = 60 } = {}) {
+export function knockEar({ min = 2.2, ratio = 3, gapMin = 120, gapMax = 600, rest = 1200, walk = 1.5, still = 0.5, calmMs = 400, calmAfter = 150, settle = 150, ring = 90, knockMax = 100, knockTight = 40, splitQuiet = 100, gapLost = 60 } = {}) {
   let hist = [], first = null, lastSpike = -1e9, quietUntil = -1e9, held = false;
-  let prevT = -1e9, prevM = 0, run = null; // run = { start, last, ok } 지금 min 위에 있는 묶음
+  let prevT = -1e9, prevM = 0, run = null, pend = null; // pend = 두 번째 똑이 끝난 시각. 잠잠한 표본이 와야 대답한다 // run = { start, last, ok } 지금 min 위에 있는 묶음
   // 묶음 하나가 끝났을 때: 짧고 조건에 맞았으면 똑 하나. 두 번째 똑이면 true
   const close = (r, t) => {
     const long = r.last - r.start > (r.tight ? knockTight : knockMax);
@@ -24,8 +24,8 @@ export function knockEar({ min = 2.2, ratio = 3, gapMin = 120, gapMax = 600, res
   };
   return {
     // 손가락이 화면에 닿은 동안, 복도를 미는 동안은 듣지 않는다
-    hold(v) { held = !!v; if (held) { first = null; run = null; } },
-    quiet(now, ms = rest) { quietUntil = Math.max(quietUntil, now + ms); first = null; run = null; },
+    hold(v) { held = !!v; if (held) { first = null; run = null; pend = null; } },
+    quiet(now, ms = rest) { quietUntil = Math.max(quietUntil, now + ms); first = null; run = null; pend = null; },
     feed(m, t) {
       // 걷는지는 1초 평균으로 본다. 탭을 연 직후라 표본이 1초가 안 되면 0.5초로 나눈다(짧은 기록에서 똑 두 번이 평균을 차지했다)
       const avg1 = timeAvg(hist, t, 1000, min, gapLost, Infinity, 500), base = timeAvg(hist, t, 300, min, gapLost, min);
@@ -40,7 +40,13 @@ export function knockEar({ min = 2.2, ratio = 3, gapMin = 120, gapMax = 600, res
       // (12/25 기록: 진짜 두 번 친 것은 조각이 11ms·3ms였다)
       const split = !!run && up && lost;
       const quietBefore = split ? t - run.last : undefined;
-      if (run && (!up || lost)) { if (split) run.tight = true; hit = close(run, t); run = null; }
+      if (run && (!up || lost)) { if (split) run.tight = true; if (close(run, t)) pend = t; run = null; }
+      // 따로 친 두 똑은 끝나면 잠잠해진다(손에 들면 잔울림이 0.1초쯤). 걸음이 표본 틈으로 두 조각 나 똑 두 번처럼 들어온 것은 끝나도 흔들림이 이어진다
+      // (12/26 실제 주소: 3.5 두 조각 뒤 바로 0.8). 그래서 두 번째 똑 뒤 settle ms 안에 still 이하 표본이 와야 대답하고, 또 세지거나 settle이 지나면 버린다
+      if (pend !== null) {
+        if (m <= still) { hit = true; pend = null; }
+        else if (up || t - pend > settle) { pend = null; first = null; }
+      }
       if (up && !run) {
         const ok = !held && t >= quietUntil && !moving && m > ratio * base && t - lastSpike > ring;
         if (ok) lastSpike = t;
