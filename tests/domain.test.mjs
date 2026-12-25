@@ -142,3 +142,22 @@ test('숫자 한 줄: 문 이름이 나온 수와 지금 원서 받는 문의 �
   const u = { key: 'u', n: 6, p: { kind: 'door', state: 'unknown' }, st: { s: 'u' } };
   assert.deepEqual(mentionSums([...L2, u]), { all: 36, open: 2 });
 });
+
+// 폰 첫 화면 두 줄 칸 자리(12/26 정한자리.md): 회색 줄은 첫 문장만, told는 두 줄 칸 바로 아래 새 줄
+import { finding, doorsFor } from '../src/view.mjs';
+test('찾은 것: told 문장은 두 줄 칸 아래 ck2로', { skip: !fs.existsSync(new URL('../site/data/site.json', import.meta.url)) }, () => {
+  const site = JSON.parse(fs.readFileSync(new URL('../site/data/site.json', import.meta.url), 'utf8'));
+  let withTold = 0;
+  for (const q of site.questions) {
+    const h = finding(site, q, doorsFor(site, q, site.built), site.built);
+    if (!h.includes('class="wk"')) continue;
+    assert.match(h, /<p class="ck">최근 4주 답 \d+개 중 \d+개에 나왔어요\.(<span class="tl"> [^<]+<\/span>)?<\/p>/);
+    const i = h.indexOf('ck2');
+    if (i < 0) continue;
+    withTold++;
+    assert.equal(h.match(/class="tl"> ([^<]+)</)[1], h.match(/class="ck ck2">([^<]+)</)[1], 'PC 줄과 폰 줄은 같은 문장');
+    assert.ok(h.indexOf('class="wk"') < i && i < h.indexOf('class="sum"'), '두 줄 칸과 합계 줄 사이');
+    assert.doesNotMatch(h, /<p class="ck ck2">\s*<\/p>/);
+  }
+  assert.ok(withTold >= 1, 'told 있는 질문이 하나는 있어야 시험이 의미 있음');
+});

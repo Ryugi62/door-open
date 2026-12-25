@@ -63,6 +63,9 @@ h1{font-size:min(33px,8.4vw)}.lk{padding:0;min-height:44px;color:var(--ink);font
 .back{margin-top:14px;border-top:1px solid var(--line)}.back .bh{font-size:14px;color:var(--sub);padding-top:12px}.back .r{padding:10px 0}.back .r:last-child{border-bottom:0}.back .s.y{color:var(--ink)}.back .lk{font-size:14px}
 .find{padding:24px 0 22px;border-bottom:1px solid var(--line)}.find .fl{font-size:14px;color:var(--sub)}.find h2{border:0;padding:4px 0 0;font-size:23px}.find .ck{margin-top:2px}.find .wk{margin-top:14px}.find .sum{font-size:17px;font-weight:700;margin-top:14px;line-height:1.45}.find .sum b{box-shadow:inset 0 -.45em color-mix(in srgb,var(--light) 38%,transparent)}.find .lks{display:flex;flex-wrap:wrap;gap:0 18px;margin-top:6px}.find .lks a{min-height:44px;display:inline-flex;align-items:center;font-weight:700}
 @media(min-width:900px){.back{max-width:640px}.find{display:grid;grid-template-columns:400px 1fr;gap:0 64px;align-items:start}.find .wk{margin-top:0}}
+/* 폰 첫 화면 두 줄 칸 자리(12/26 정한자리.md): 두 줄 칸이 주소창 있는 412×783 안에 들게 */
+@media(max-width:899px){.kick{margin-top:12px}.find{padding-top:16px}.find .wk{margin-top:16px}.find .ck2{margin-top:8px}.find .tl{display:none}}
+@media(min-width:900px){.find .ck2{display:none}}
 .alert{display:flex;gap:12px;align-items:center;min-height:52px;padding:12px 0;border-bottom:1px solid var(--line);font-size:15px;line-height:1.45}.alert .k{flex:0 0 16px;margin:0}.alert p{flex:1}.alert .lk{flex:0 0 auto}
 .hall.dim .door{opacity:.35}.hall.wait .leaf,.hall.wait .pl,.hall.wait .in{visibility:hidden}.hall.wait .door:after,.hall.wait .door:before{display:none}.hall.wait .fr{background:none}.hall.wait .door{pointer-events:none}
 .hall .say{position:absolute;left:20px;right:20px;bottom:12px;font-size:15px;font-weight:700;color:var(--ink);z-index:4}

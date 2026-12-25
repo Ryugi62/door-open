@@ -135,8 +135,10 @@ export function finding(site, q, L, today) {
   if (!f) return `<div class="w"><section class="find" aria-label="이 질문에서 찾은 것"><div><p class="fl">이 질문에서 찾은 것, ${last}</p>${sum}</div></section></div>`;
   const d = f.d, W = weekBars(site, q, d.p, today);
   const named = f.k === f.measured ? `${f.measured}주 내내` : `재 본 ${f.measured}주 중 ${f.k}주`;
-  const told = toldFor(site, d.p, q) ? ' ' + esc(d.p.told.text.replace(/ 말한 곳은.*$/, '').replace(/답에서/, '주에').replace('하지 않았어요', '안 했어요')) : '';
-  return `<div class="w"><section class="find" aria-label="이 질문에서 찾은 것"><div><p class="fl">이 질문에서 찾은 것, ${last}</p><h2 class="d">${nm(d.p.name)}, ${named} 권했는데<br>원서 받은 날은 ${f.days}일</h2><p class="ck">최근 4주 답 ${q.answers}개 중 ${d.n}개에 나왔어요.${told}</p></div><div>${W.html}${sum}<p class="lks"><a href="${esc(doorHref(site, d, q))}">이 문 보기</a>${gl('GenRank.com 주별 기록', grQ(q.slug))}</p></div></section></div>`;
+  const tt = toldFor(site, d.p, q) ? esc(d.p.told.text.replace(/ 말한 곳은.*$/, '').replace(/답에서/, '주에').replace('하지 않았어요', '안 했어요')) : '';
+  // PC는 회색 줄 안 그대로(.tl), 폰은 두 줄 칸 바로 아래 새 줄(.ck2). 보이는 건 늘 하나(style.css 12/26)
+  const told = tt ? `<p class="ck ck2">${tt}</p>` : '', inl = tt ? `<span class="tl"> ${tt}</span>` : '';
+  return `<div class="w"><section class="find" aria-label="이 질문에서 찾은 것"><div><p class="fl">이 질문에서 찾은 것, ${last}</p><h2 class="d">${nm(d.p.name)}, ${named} 권했는데<br>원서 받은 날은 ${f.days}일</h2><p class="ck">최근 4주 답 ${q.answers}개 중 ${d.n}개에 나왔어요.${inl}</p></div><div>${W.html}${told}${sum}<p class="lks"><a href="${esc(doorHref(site, d, q))}">이 문 보기</a>${gl('GenRank.com 주별 기록', grQ(q.slug))}</p></div></section></div>`;
 }
 
 // 문 두드리기 쪽지(정한모양.md 2차 5번). AI가 한 말과 문 안의 대답. 답 원문이 없으면 null
