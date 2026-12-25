@@ -115,3 +115,4 @@ h1{font-size:min(28px,7.2vw);line-height:1.2;margin:4px 0 6px}.kick+h1{margin-to
 @media(prefers-reduced-motion:reduce){.answer .leaf{animation:none}}
 .slip .go2{display:inline-flex;align-items:center;min-height:44px;margin-top:6px;font-weight:700;color:var(--paperink)}
 @media(min-width:900px){h1{font-size:40px}.board{margin-top:22px}}
+.lk[data-knock]{padding-inline:8px;margin-inline:-8px}.lk[data-knock]:focus-visible{outline-offset:-3px}
