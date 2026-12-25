@@ -118,7 +118,7 @@ h1{font-size:min(28px,7.2vw);line-height:1.2;margin:4px 0 6px}.kick+h1{margin-to
 .lk[data-knock]{padding-inline:8px;margin-inline:-8px}.lk[data-knock]:focus-visible{outline-offset:-3px}
 
 /* 4차(12/26 아침, 정한모양.md 4차): 제목 아래 한 줄, 두드리기 단추, 문 앞 9주 */
-.line{font-size:14px;line-height:1.45;color:var(--sub);font-weight:500;margin:6px 0 12px}
+.line{font-size:14px;line-height:1.45;color:var(--sub);font-weight:500;margin:6px 0 12px}@media(max-width:359px){.line{margin-bottom:8px}}
 .kbw{padding-top:12px}
 .kb{display:flex;align-items:center;justify-content:center;gap:10px;width:100%;height:52px;border-radius:4px;background:var(--btn);color:var(--btnink);font:700 17px/1 "IBM Plex Sans KR",sans-serif;letter-spacing:-.01em;padding:0 16px}
 .kb svg{flex:0 0 22px;width:22px;height:22px}.kb span{min-width:0;white-space:nowrap;overflow:hidden}
@@ -136,7 +136,7 @@ h1{font-size:min(28px,7.2vw);line-height:1.2;margin:4px 0 6px}.kick+h1{margin-to
 @keyframes pajar{50%{transform:perspective(400px) rotateY(-3deg)}}@keyframes pglow{50%{opacity:.5}}
 .porch .txt{opacity:0;transition:opacity .25s}.porch.end .txt{opacity:1}
 .porch .cap{font-size:13px;color:var(--sub);margin:0 0 6px}
-.porch h3{font-size:23px;line-height:1.3;margin:0 0 8px;text-wrap:balance}
+.porch h3{font-size:23px;line-height:1.3;margin:0 0 8px;text-wrap:balance}.porch h3 .t1{display:block;text-wrap:balance}
 .porch h3 u{text-decoration:none;box-shadow:inset 0 -6px 0 color-mix(in srgb,var(--light) 100%,transparent)}.porch h3 u.dim{box-shadow:inset 0 -6px 0 color-mix(in srgb,var(--light) 55%,transparent)}
 [data-t=day] .porch h3 u.dim{box-shadow:inset 0 -6px 0 color-mix(in srgb,var(--light) 45%,transparent)}
 .porch .why{font-size:14px;line-height:1.5;color:var(--sub);margin:0 0 12px}

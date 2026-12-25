@@ -4,7 +4,7 @@ import { doorStatus, orderDoors, recRow, daysOpen, reminderDay, openCourses, che
 // 여는 순간(정한모양.md 2차 1번). 첫 화면, README 첫 문단, 첫 화면 설명 첫 문장이 같은 글을 쓴다
 export const KICK = '퇴사하고 부트캠프를 찾다 AI 답을 받은 밤, 원서 쓰기 전에 열어 보는 곳이에요.';
 // 첫 화면 제목 아래 한 줄(정한모양.md 4차 1번). 긴 여는 순간은 README와 설명 글에만 둔다
-export const LINE = '퇴사하고 AI에게 부트캠프를 물은 밤, 원서 쓰기 전에.';
+export const LINE = '퇴사하고 AI에게 부트캠프를 물은 밤, 원서\u00a0쓰기\u00a0전에.';
 
 export const esc = s => String(s ?? '').replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
 const md = s => `${+s.slice(5, 7)}월 ${+s.slice(8, 10)}일`;
@@ -242,7 +242,7 @@ export function porch(site, d, q, today, no) {
   const acts = o ? `${d.p.url ? `<a class="b1" href="${esc(d.p.url)}" target="_blank" rel="noopener">들어가기${until}</a>` : ''}<button type="button" class="b2" data-share>이 장면 보내기</button>`
     : `<button type="button" class="b2" data-share>이 장면 보내기</button>${q.quotes[d.key] ? '<button type="button" class="b2" data-said aria-expanded="false">AI가 한 말 보기</button>' : ''}`;
   const label = `${name} 문 앞, 재 본 ${T.m}주. ${T.l1} ${T.l2}.`;
-  return `<section class="porch" data-k="${esc(d.key)}" data-n="${steps.length}" aria-label="${esc(name)} 문 앞"><div class="scene" role="img" aria-label="${esc(label)}">${sc.svg}<span class="lab" style="bottom:10px">${weekLabel(W.weeks[0])}</span><span class="lab" style="top:${sc.topY - 10}px">${weekLabel(W.weeks[W.weeks.length - 1])}</span></div><div class="txt"><p class="cap">${esc(name)} 문 앞, 재 본 ${T.m}주</p><h3 class="d">${esc(T.l1)}<br><u class="${T.open ? '' : 'dim'}">${esc(T.l2)}</u></h3><p class="why">발자국 하나가 한 주예요. 그 주 AI 답에 이 이름이 나왔으면 찍히고, 원서를 받은 주였으면 노랗게 빛나요.${T.nq ? ' 점선은 모집을 확인하지 못한 주예요.' : ''}</p><p class="key"><span><i class="ka"></i>AI가 권한 주</span><span><i class="ko"></i>원서도 받은 주</span><span><i class="kn"></i>안 권한 주</span></p><div class="pacts">${acts}</div><div class="saidbox"></div><p class="hint"><span>${TAP.pc}</span></p></div></section>`;
+  return `<section class="porch" data-k="${esc(d.key)}" data-n="${steps.length}" aria-label="${esc(name)} 문 앞"><div class="scene" role="img" aria-label="${esc(label)}">${sc.svg}<span class="lab" style="bottom:10px">${weekLabel(W.weeks[0])}</span><span class="lab" style="top:${sc.topY - 10}px">${weekLabel(W.weeks[W.weeks.length - 1])}</span></div><div class="txt"><p class="cap">${esc(name)} 문 앞, 재 본 ${T.m}주</p><h3 class="d"><span class="t1">${esc(T.l1)}</span><u class="${T.open ? '' : 'dim'}">${esc(T.l2)}</u></h3><p class="why">발자국 하나가 한 주예요. 그 주 AI 답에 이 이름이 나왔으면 찍히고, 원서를 받은 주였으면 노랗게 빛나요.${T.nq ? ' 점선은 모집을 확인하지 못한 주예요.' : ''}</p><p class="key"><span><i class="ka"></i>AI가 권한 주</span><span><i class="ko"></i>원서도 받은 주</span><span><i class="kn"></i>안 권한 주</span></p><div class="pacts">${acts}</div><div class="saidbox"></div><p class="hint"><span>${TAP.pc}</span></p></div></section>`;
 }
 
 // 복도 안내판(정한모양.md 3차 2번). 순위표가 아니라 이 복도에 어느 문이 있는지 적은 판
@@ -309,7 +309,7 @@ export function ogBody(site, qi, key, today) {
       const W = weekBars(site, q, d.p, today), ai = ((q.ai[d.p.key] || '') + (isStale(site, today) ? '-' : '')).slice(-12);
       const steps = porchSteps(ai.padStart(W.weeks.length, '-'), recRow(d.p, W.weeks, today)), T = porchTitle(steps, d.st.s);
       const no = L.indexOf(d) + 101, sc = sceneSvg(steps, d.st.s, no);
-      return `<div style="width:1200px;height:630px;overflow:hidden;background:var(--wall);display:grid;grid-template-columns:480px 1fr;gap:56px;align-items:center"><div style="height:630px;position:relative">${sc.svg.replace('<svg ', '<svg style="position:absolute;inset:0;width:100%;height:100%" ').replace('slice', 'meet').replace(`viewBox="0 0 ${SCENE.W} ${SCENE.H}"`, `viewBox="40 0 ${SCENE.W - 80} ${SCENE.H}"`)}</div><div style="padding-right:64px"><p style="font-size:26px;color:var(--sub);margin-bottom:14px">${no}호 ${esc(d.p.name)} 문 앞, 재 본 ${T.m}주</p><h1 class="d" style="font-size:66px;line-height:1.18;margin:0"><span style="display:block;text-wrap:balance">${esc(T.l1)}</span><u style="text-decoration:none;box-shadow:inset 0 -14px 0 color-mix(in srgb,var(--light) ${T.open ? 100 : 55}%,transparent)">${esc(T.l2)}</u></h1><p class="d" style="font-size:26px;margin-top:30px">거기 문 열었어요?</p></div></div>`;
+      return `<div style="width:1200px;height:630px;overflow:hidden;background:var(--wall);display:grid;grid-template-columns:480px 1fr;gap:56px;align-items:center"><div style="height:630px;position:relative">${sc.svg.replace('<svg ', '<svg style="position:absolute;inset:0;width:100%;height:100%" ').replace('slice', 'meet').replace(`viewBox="0 0 ${SCENE.W} ${SCENE.H}"`, `viewBox="40 0 ${SCENE.W - 80} ${SCENE.H}"`)}</div><div style="padding-right:64px"><p style="font-size:26px;color:var(--sub);margin-bottom:14px">${no}호 ${esc(d.p.name)} 문 앞, 재 본 ${T.m}주</p><h1 class="d" style="font-size:66px;line-height:1.18;margin:0"><span style="display:block;text-wrap:balance">${esc(T.l1)}</span><span style="display:block;text-wrap:balance"><u style="text-decoration:none;box-shadow:inset 0 -14px 0 color-mix(in srgb,var(--light) ${T.open ? 100 : 55}%,transparent)">${esc(T.l2)}</u></span></h1><p class="d" style="font-size:26px;margin-top:30px">거기 문 열었어요?</p></div></div>`;
     }
     list = [d, ...L.filter(x => x !== d)];
     const s = d.st.s, n = esc(d.p.name);

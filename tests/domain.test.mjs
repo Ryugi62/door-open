@@ -187,16 +187,16 @@ test('A13 발자국은 두 줄 칸과 같은 값이고 못 잰 주는 가로줄'
   assert.deepEqual(s.map(x => [x.a, x.o, x.nq, x.miss]), [[true, true, false, false], [true, false, true, false], [false, false, false, true], [true, true, false, false]]);
 });
 test('A14 권한 주 모두, 받은 주 0이면 9주 내내 보냈는데 한 번도 안 열렸다', () => {
-  assert.deepEqual(porchTitle(porchSteps('111111111', '.........'), 'x'), { l1: 'AI는 9주 내내 이 문으로 보냈는데', l2: '문은 한 번도 안 열렸어요', open: 0, m: 9, nq: false });
-  assert.equal(porchTitle(porchSteps('111111011', '.........'), 'c').l1, 'AI가 9주 중 8주 이 문으로 보냈는데');
+  assert.deepEqual(porchTitle(porchSteps('111111111', '.........'), 'x'), { l1: 'AI는 9주 내내 이\u00a0문으로 보냈는데', l2: '문은 한 번도 안 열렸어요', open: 0, m: 9, nq: false });
+  assert.equal(porchTitle(porchSteps('111111011', '.........'), 'c').l1, 'AI가 9주 중 8주 이\u00a0문으로 보냈는데');
 });
 test('A14 받은 주가 있으면 모집을 확인한 주만 센다', () => {
   const t = porchTitle(porchSteps('111111101', '???oooooo'), 'o'); // 멋쟁이사자처럼 실제 값
   assert.equal(t.l1, 'AI가 보낸 5주는 모두'); assert.equal(t.l2, '문이 열려 있었어요'); assert.equal(t.nq, true);
   assert.equal(porchTitle(porchSteps('1111', '.oo.'), 'c').l1, 'AI가 보낸 4주 중 2주는');
-  assert.deepEqual([porchTitle(porchSteps('0000', '.oo.'), 'c').l1, porchTitle(porchSteps('0000', '.oo.'), 'c').l2], ['AI가 이 문으로 보낸 주는 없었는데', '문은 2주 열려 있었어요']);
+  assert.deepEqual([porchTitle(porchSteps('0000', '.oo.'), 'c').l1, porchTitle(porchSteps('0000', '.oo.'), 'c').l2], ['AI가 이\u00a0문으로 보낸 주는 없었는데', '문은 2주 열려 있었어요']);
 });
 test('A14 확인 안 된 문은 열렸는지 모른다', () => {
   const t = porchTitle(porchSteps('1101', '????'), 'u');
-  assert.deepEqual([t.l1, t.l2], ['AI는 4주 중 3주 이 문으로 보냈는데', '열렸는지는 확인하지 못했어요']);
+  assert.deepEqual([t.l1, t.l2], ['AI는 4주 중 3주 이\u00a0문으로 보냈는데', '열렸는지는 확인하지 못했어요']);
 });

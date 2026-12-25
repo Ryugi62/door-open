@@ -159,5 +159,5 @@ test('A15 첫 화면은 한 줄과 두드리기 단추 하나, 방법 띠 없음
   assert.ok(!h.includes('class="tap"'), '방법 띠가 남음');
   assert.ok(!h.includes('class="kick"'), '여는 순간 두 줄이 남음');
   assert.match(h, /<button[^>]*class="kb"[^>]*>.*101호 [^<]+ 두드리기/);
-  assert.match(h, /class="line">퇴사하고 AI에게 부트캠프를 물은 밤, 원서 쓰기 전에\./);
+  assert.match(h, /class="line">퇴사하고 AI에게 부트캠프를 물은 밤, 원서\u00a0쓰기\u00a0전에\./);
 });
