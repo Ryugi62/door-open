@@ -48,10 +48,10 @@ export const doorHref = (site, d, q) => `${site.base}door/${d.key}/${q && q.key 
 export const qHref = (site, q) => q.key === 'free' ? site.base : `${site.base}q/${q.key}/`;
 
 const cls = { o: 'open', c: '', x: 'off', g: 'off', u: 'unk' };
-export function door(d, extra = '') {
+export function door(d, extra = '', no = '') {
   const s = d.st.s, t = d.t, name = esc(d.p.name);
   const note = s === 'u' ? '<span class="note">확인<br>안 됨</span>' : `<span class="note"><b class="d">${esc(t.big)}</b>${esc(t.sm)}</span>`;
-  return `<button type="button" class="door ${cls[s]} ${extra}" data-k="${esc(d.key)}" aria-label="${name}, ${esc(t.r)}"><span class="pl">${nm(d.p.name)}</span><span class="fr"></span>${s === 'o' ? `<span class="in"><b class="d">${esc(t.big)}</b>${esc(t.sm)}</span>` : ''}<span class="leaf">${note}</span>${s === 'x' || s === 'g' ? '<span class="bd"></span><span class="bd b"></span>' : ''}</button>`;
+  return `<button type="button" class="door ${cls[s]} ${extra}" data-k="${esc(d.key)}" aria-label="${no ? `${no}호 ` : ''}${name}, ${esc(t.r)}"><span class="pl">${nm(d.p.name)}</span>${no ? `<span class="no" aria-hidden="true">${no}</span>` : ''}<span class="fr"></span>${s === 'o' ? `<span class="in"><b class="d">${esc(t.big)}</b>${esc(t.sm)}</span>` : ''}<span class="leaf">${note}</span>${s === 'x' || s === 'g' ? '<span class="bd"></span><span class="bd b"></span>' : ''}</button>`;
 }
 
 export function row(site, d, q, extraNote = '') {
@@ -109,7 +109,7 @@ export function act(d) {
 
 export function card(site, d, q, today) {
   const grLink = d.p.entity ? grE(d.p.entity) : grQ(q.slug);
-  return `<h3 class="nm d">${nm(d.p.name)}</h3><p class="st">${esc(d.t.st)}</p><p class="ck">${why(d, today)}</p><p class="said">${said(site, d, q, today)}</p><p class="ck">${d.st.s === 'o' ? `<a href="${esc(doorHref(site, d, q))}#said">AI가 한 말 보기</a>` : '<button type="button" class="lk" data-knock>문 두드려 보기</button>'}&ensp;${gl('GenRank.com', grLink)} ${weekLabel(site.weeks[site.weeks.length - 1])}</p>${d.st.s === 'o' ? '' : '<div class="slipbox"></div>'}<div class="act">${act(d)}</div>`;
+  return `<h3 class="nm d">${nm(d.p.name)}</h3><p class="st">${esc(d.t.st)}</p><p class="ck">${why(d, today)}</p><p class="said">${said(site, d, q, today)}</p><p class="ck"><button type="button" class="lk" data-knock>문 두드려 보기</button>&ensp;${gl('GenRank.com', grLink)} ${weekLabel(site.weeks[site.weeks.length - 1])}</p><div class="slipbox"></div><div class="act">${act(d)}</div>`;
 }
 
 // 두 줄 칸(문 쪽과 첫 화면 찾은 것이 같이 쓴다). 새 측정을 못 받았으면 그 주는 두 줄 모두 짧은 가로줄
@@ -144,12 +144,13 @@ export function slip(site, d, q) {
   const qt = q.quotes[d.key];
   if (!qt) return null;
   const st = d.st, p = d.p;
-  const ans = st.s === 'x' ? [`${st.year}년에는 안 뽑아요`, p.checked ? `공식 쪽, ${md(p.checked)} 확인` : '공식 쪽']
+  const ans = st.s === 'o' ? [`들어오세요. ${st.deadline == null ? '마감 없이 받아요' : st.left === 0 ? '오늘까지 받아요' : `${md(st.deadline)}까지 받아요`}`, p.checked ? `공식 원서 쪽, ${md(p.checked)} 확인` : '공식 원서 쪽']
+    : st.s === 'x' ? [`${st.year}년에는 안 뽑아요`, p.checked ? `공식 쪽, ${md(p.checked)} 확인` : '공식 쪽']
     : st.s === 'g' ? ['더는 안 뽑아요', p.checked ? `공식 쪽, ${md(p.checked)} 확인` : '공식 쪽']
     : st.s === 'u' ? ['대답이 없어요', '공식 쪽에서 모집을 확인하지 못했어요']
     : st.next ? [d.t.st.replace(/^닫힘\. /, ''), st.official ? '공식 쪽에 나온 날짜예요' : '지난 모집에서 셈한 예상이에요']
     : ['다음 날짜는 아직 몰라요', ''];
-  return { ans, html: `<div class="slip" role="status"><p class="sl">AI가 한 말, ${esc(qt.model)} ${weekLabel(qt.week)}</p><q>${esc(qt.text).replace(esc(qt.name), `<mark>${esc(qt.name)}</mark>`)}</q><hr><p class="sl">문 안에서 온 대답</p><p class="ans d">${esc(ans[0])}</p>${ans[1] ? `<p class="sl">${esc(ans[1])}</p>` : ''}</div>` };
+  return { ans, html: `<div class="slip" role="status"><p class="sl">AI가 한 말, ${esc(qt.model)} ${weekLabel(qt.week)}</p><q>${esc(qt.text).replace(esc(qt.name), `<mark>${esc(qt.name)}</mark>`)}</q><hr><p class="sl">문 안에서 온 대답</p><p class="ans d">${esc(ans[0])}</p>${ans[1] ? `<p class="sl">${esc(ans[1])}</p>` : ''}${st.s === 'o' && p.url ? `<a class="go2" href="${esc(p.url)}" target="_blank" rel="noopener">공식 원서 쓰러 가기</a>` : ''}</div>` };
 }
 
 // 기다리기 한 문 띠(정한모양.md 2차 2번). items: 기기에 둔 [{key, day, s}], seen: 지난번 본 마지막 측정 주
@@ -176,18 +177,34 @@ export function headline(site, q, L) {
   const second = no ? (n ? `열린 걸 확인한 문 ${n}개` : (no === L.length ? '열렸는지 확인 중이에요' : '열린 걸 확인한 문은 없어요')) : n ? `지금 열린 문 ${n}개` : '지금은 다 닫혔어요';
   const joint = no === L.length ? ',' : (n || no ? ' 중' : ',');
   const src = (n || !soon || no ? `AI에게 ${esc(q.phrase)}를 물었을 때 나온 이름이에요.` : `가장 먼저 열릴 문은 ${esc(soon.p.name)}, ${soon.st.official ? md(soon.st.next) + '이에요.' : soon.st.text + '쯤이에요.'}`)
-    + (no && no < L.length ? `<br>${no}개는 아직 공식 쪽에서 확인하지 못했어요.` : '')
-    + (off.length ? `<br><button type="button" class="lk" id="off">${off.length}개는 ${off[0].st.year}년에 문을 안 열었어요</button>` : '');
-  return { h1: `AI가 자주 권한 문 ${L.length}개${joint}<br>${second}`, src, n, off, no };
+;
+  const more = (no && no < L.length ? `<br>${no}개는 아직 공식 쪽에서 확인하지 못했어요.` : '')
+    + (off.length ? `<br><button type="button" id="off">${off.length}개는 ${off[0].st.year}년에 문을 안 열었어요</button>` : '');
+  return { h1: `AI가 자주 권한 문 ${L.length}개${joint}<br>${second}`, src, more, n, off, no };
+}
+
+// 두드리기 띠(정한모양.md 3차 1번). 복도 바로 아래. 글은 기기에 따라 app.mjs가 고른다(센서 있음, 아이폰 허락 전, 센서 없음)
+const PHONE_SVG = '<svg viewBox="0 0 34 44" aria-hidden="true"><rect x="9" y="2" width="22" height="40" rx="4" fill="none" stroke="currentColor" stroke-width="2"/><path d="M2 15q4 3 0 7M2 25q4 3 0 7" fill="none" stroke="var(--light)" stroke-width="2" stroke-linecap="round"/></svg>';
+export const TAP = {
+  phone: ['폰 뒤를 똑똑 두 번 두드려 보세요', '밑줄 그은 문이 대답해요. 문을 두 번 눌러도 돼요.'],
+  pc: ['문을 두 번 누르면 똑똑 두드려요', '키보드로는 K를 두 번. 밑줄 그은 문이 대답해요.'],
+};
+export const tapBand = () => `<div class="w tapw"><div class="tap"><span class="ic">${PHONE_SVG}</span><p><b class="t1">${TAP.pc[0]}</b><small class="t2">${TAP.pc[1]}</small></p><span class="dots" aria-hidden="true"><i></i><i></i></span></div></div>`;
+
+// 복도 안내판(정한모양.md 3차 2번). 순위표가 아니라 이 복도에 어느 문이 있는지 적은 판
+export function board(site, q, L, H) {
+  const last = weekLabel(site.weeks[site.weeks.length - 1]);
+  const li = (d, i) => `<li class="${d.st.s === 'g' ? 'x' : d.st.s}"><a class="go" href="${esc(doorHref(site, d, q))}"><span class="n">${101 + i}</span><span class="nmb">${nm(d.p.name)}</span><span class="lead"></span><span class="s">${esc(d.t.r)}</span></a></li>`;
+  return `<section class="board" aria-label="이 복도의 문 ${L.length}개"><p class="bt">이 복도의 문 ${L.length}개</p><ol>${L.map(li).join('')}</ol><p class="bf">문 순서는 지금 열린 문, 열릴 날이 이른 문, 닫힌 문 차례예요. AI가 몇 번 권했는지로 세우지 않았어요.${H.more || ''}<br>이름은 ${gl('GenRank.com', grQ(q.slug))} ${last} 답에서 왔어요.</p></section>`;
 }
 
 export function homeBody(site, qi, today, day = false) {
   const q = site.questions[qi], L = doorsFor(site, q, today), H = headline(site, q, L);
   const runPad = '';
   return `<div class="w">${head(site, day)}<nav class="q" aria-label="AI에게 물은 말">${site.questions.map((x, i) => `<a role="button" href="${esc(qHref(site, x))}" data-qi="${i}" aria-pressed="${i === qi}">${esc(x.chip)}</a>`).join('')}</nav><div id="back"></div><p class="kick">${KICK}</p><h1 class="d">${H.h1}</h1><p class="src">${H.src}</p>${H.empty ? `<div class="act" style="max-width:400px"><a class="b1" href="${esc(site.base)}">무료 질문의 문 보기</a></div>` : ''}</div>
-<div class="hall"><div class="run"${runPad}>${L.map(d => door(d, d.st.s === 'o' ? 'shut' : '')).join('')}</div></div>
-<div class="w" id="bandat">${staleBand(site, today)}</div>${finding(site, q, L, today)}
-<div class="w two"><section class="card" id="card" aria-live="polite">${L[0] ? card(site, L[0], q, today) : ''}</section><div>${L.length ? `<h2 class="d">문 ${L.length}개 모두 보기</h2><ul>${L.map(d => row(site, d, q)).join('')}</ul>` : ''}
+<div class="hall"><div class="run"${runPad}>${L.map((d, i) => door(d, d.st.s === 'o' ? 'shut' : '', 101 + i)).join('')}</div></div>
+<div class="w" id="bandat">${staleBand(site, today)}</div>${L.length ? tapBand() : ''}${finding(site, q, L, today)}
+<div class="w two"><section class="card" id="card" aria-live="polite">${L[0] ? card(site, L[0], q, today) : ''}</section><div>${L.length ? board(site, q, L, H) : ''}
 <details ${H.n ? '' : 'open'} id="free"><summary>원서 없이 바로 듣는 곳 ${q.free.length}개</summary><p>${q.free.map(esc).join(', ') || '없어요'}</p><p class="ck">뽑지 않고 늘 들을 수 있어서 문으로 세지 않았어요.</p></details>
 <details><summary>문으로 세지 않은 이름 ${q.not.length}개</summary><p>${q.not.map(esc).join(', ') || '없어요'}</p><p class="ck">제도나 신청 사이트, 회사와 기관 이름, 해외에 살아야 들을 수 있는 과정이에요. 최근 4주 답에 한 번만 나온 이름도 세지 않았어요.</p></details></div></div><div class="w">${foot(site, today)}</div>`;
 }
@@ -215,7 +232,7 @@ export function doorBody(site, key, qi, today, day = false) {
     alt += more.slice(0, 3 - opens.length).map(x => row(site, x, x.q, `이 질문에서는 AI가 안 불렀어요. ${esc(x.q.chip)} 질문에서 불렀어요.`)).join('');
   }
   const big = { ...d, st: d.st };
-  return `<div class="w pad">${head(site, day)}<div class="two"><div><div class="big">${door(big, o ? 'shut' : '')}</div><div id="bandat">${staleBand(site, today)}</div><section class="card" style="padding-bottom:0"><h1 class="d" style="margin:0;font-size:30px">${nm(p.name)}</h1><p class="st">${esc(d.t.st)}</p>${o ? '' : '<p class="ck"><button type="button" class="lk" data-knock>문 두드려 보기</button></p><div class="slipbox"></div>'}<p class="ck">${why(d, today, true)}</p><p class="ck">${esc(q.chip)} 질문 기준이에요.</p><p class="ck qs">${site.questions.filter(x => x.ai[key] && x !== q).map(x => `<a href="${esc(site.base)}door/${key}/?q=${x.key}" data-q="${x.key}">${esc(x.chip)}</a>`).join(' ')}</p></section><div class="fixed" id="bar"><div class="act">${act(d)}</div></div></div><div><section class="sec"><h2 class="d">${ttl}</h2>${wk}${told}${quote}</section>${past.length && d.st.s !== 'o' ? `<section class="sec"><h2 class="d">원서 받은 때</h2><ul>${past.map(x => `<li class="r p"><b>${esc(x.label)}</b><span class="s">${x.start ? `${md(x.start)} ~ ${md(x.end)}` : `${md(x.end)} 마감`}</span><small>${x.src ? gl('공식 쪽', x.src) : ''}</small></li>`).join('')}</ul></section>` : ''}<section class="sec" id="alt"><h2 class="d">${o ? '다른 열린 문' : '지금 열린 문'}</h2><ul>${alt || '<li class="r p"><b>지금 열린 걸 확인한 문이 없어요</b></li>'}</ul></section></div></div>${foot(site, today)}</div>`;
+  return `<div class="w pad">${head(site, day)}<div class="two"><div><div class="big">${door(big, o ? 'shut' : '')}</div><div id="bandat">${staleBand(site, today)}</div><section class="card" style="padding-bottom:0"><h1 class="d" style="margin:0;font-size:30px">${nm(p.name)}</h1><p class="st">${esc(d.t.st)}</p><p class="ck"><button type="button" class="lk" data-knock>문 두드려 보기</button></p><div class="slipbox"></div><p class="ck">${why(d, today, true)}</p><p class="ck">${esc(q.chip)} 질문 기준이에요.</p><p class="ck qs">${site.questions.filter(x => x.ai[key] && x !== q).map(x => `<a href="${esc(site.base)}door/${key}/?q=${x.key}" data-q="${x.key}">${esc(x.chip)}</a>`).join(' ')}</p></section><div class="fixed" id="bar"><div class="act">${act(d)}</div></div></div><div><section class="sec"><h2 class="d">${ttl}</h2>${wk}${told}${quote}</section>${past.length && d.st.s !== 'o' ? `<section class="sec"><h2 class="d">원서 받은 때</h2><ul>${past.map(x => `<li class="r p"><b>${esc(x.label)}</b><span class="s">${x.start ? `${md(x.start)} ~ ${md(x.end)}` : `${md(x.end)} 마감`}</span><small>${x.src ? gl('공식 쪽', x.src) : ''}</small></li>`).join('')}</ul></section>` : ''}<section class="sec" id="alt"><h2 class="d">${o ? '다른 열린 문' : '지금 열린 문'}</h2><ul>${alt || '<li class="r p"><b>지금 열린 걸 확인한 문이 없어요</b></li>'}</ul></section></div></div>${foot(site, today)}</div>`;
 }
 
 // 달력 파일. 화면은 그대로 두고 파일만 내려간다

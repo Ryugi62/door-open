@@ -76,3 +76,39 @@ h1{font-size:min(33px,8.4vw)}.lk{padding:0;min-height:44px;color:var(--ink);font
 @media(prefers-reduced-motion:reduce){.slip{animation:none}.knock2 .leaf{animation:none}}
 .wt[aria-pressed=true]{background:var(--ink);color:var(--wall);border-color:var(--ink)}
 .act .b2{flex:0 0 auto}
+
+/* 3차(12/25 밤, 정한모양.md 3차): 진짜 노크 띠, 복도 깊이와 호수, 안내판, 폰 글 크기 */
+h1{font-size:min(28px,7.2vw);line-height:1.2;margin:4px 0 6px}.kick+h1{margin-top:4px}.src{font-size:14px;line-height:1.45}
+.hall{background:linear-gradient(var(--wall) 0 12px,var(--line) 12px 13px,var(--wall) 13px 128px,var(--rail) 128px 132px,var(--dado) 132px 240px,var(--rail) 240px 246px,var(--floor) 246px)}
+.door .no{position:absolute;left:calc(100% + 2px);top:24px;width:22px;padding:4px 0;text-align:center;font:700 10px/1 "IBM Plex Sans KR",sans-serif;color:var(--sub);font-variant-numeric:tabular-nums;border:1px solid var(--line)}
+.open .fr{box-shadow:0 0 36px 6px color-mix(in srgb,var(--light) 22%,transparent)}
+.open:after{left:-6px;width:116px;height:46px;opacity:.55;clip-path:polygon(6% 0,94% 0,100% 100%,0 100%);background:linear-gradient(var(--light),color-mix(in srgb,var(--light) 0%,transparent))}
+[data-t=day] .open:after{opacity:.7}
+.sel:before{display:none}.sel .fr:after{content:"";position:absolute;left:-12px;right:-12px;bottom:-16px;height:4px;background:var(--ink);z-index:4}
+.big .sel .fr:after{display:none}
+.tap{display:flex;align-items:center;gap:12px;min-height:64px;padding:10px 0;border-bottom:1px solid var(--line)}
+.tap .ic{flex:0 0 34px;height:44px;display:flex}.tap svg{width:34px;height:44px;overflow:visible}
+.tap p{flex:1;min-width:0;font-size:15px;line-height:1.4}.tap .t1{display:block;font-weight:700}.tap .t2{display:block;color:var(--sub);font-size:13px}
+.tap .dots{display:flex;gap:5px;flex:0 0 auto}.tap .dots i{width:7px;height:7px;border-radius:50%;background:var(--light);animation:dot 1.6s infinite}.tap .dots i+i{animation-delay:.16s}
+[data-t=day] .tap .dots i{box-shadow:0 0 0 1px var(--ink)}
+@keyframes dot{0%,30%,100%{opacity:.25;transform:scale(.8)}10%{opacity:1;transform:scale(1.15)}}
+.tap.heard .dots i{animation:none;opacity:1;transform:none}
+.tap .ask{flex:0 0 auto;height:44px;padding:0 12px;border:1.5px solid var(--ink);border-radius:4px;font-weight:700;font-size:14px}.tap:has(.ask) .dots{display:none}
+#bandat:has(.alert)+.tapw{display:none}
+@media(prefers-reduced-motion:reduce){.tap .dots i{animation:none;opacity:.8}}
+.board{background:#121412 repeating-linear-gradient(#0000 0 5px,#ffffff08 5px 6px);color:#ecebe4;border:6px solid #8b918c;padding:16px 16px 12px;margin-top:24px}
+[data-t=day] .board{border-color:#9aa09b}
+.board .bt{font:700 13px/1 "IBM Plex Sans KR",sans-serif;letter-spacing:.18em;text-align:center;padding:4px 0 12px;border-bottom:1px solid #ffffff26}
+.board ol{list-style:none;padding:0;margin:4px 0 0}
+.board a.go{display:grid;grid-template-columns:34px auto 1fr auto;align-items:baseline;gap:0 8px;min-height:44px;padding:11px 0;text-decoration:none;font:500 15px/1.3 "IBM Plex Sans KR",sans-serif;letter-spacing:.04em;color:#ecebe4}
+.board .nmb{overflow-wrap:anywhere;min-width:0}
+.board .n{font-variant-numeric:tabular-nums;color:#9aa09b}.board .lead{border-bottom:2px dotted #ffffff30;transform:translateY(-4px)}.board .s{font-variant-numeric:tabular-nums;white-space:nowrap;text-align:right}
+.board li.o a{color:#ffd34d}.board li.o .n{color:#ffd34d}.board li.u .s{color:#9aa09b}.board li.x .s{color:#c9a467}
+.board .bf{font:400 13px/1.5 "IBM Plex Sans KR",sans-serif;color:#a9b0ab;border-top:1px solid #ffffff26;padding-top:12px;margin-top:4px}.board .bf a,.board .bf button{color:#ecebe4;font-weight:700;text-decoration:underline;text-underline-offset:3px;font-size:13px}.board .bf button{min-height:44px;padding:0}
+.board a.go:active{opacity:.6}.board :focus-visible{outline-offset:1px}
+.hall.dim ~ .two .board{opacity:.35}
+@media(max-width:359px){.board{padding:14px 12px 10px}.board a.go{grid-template-columns:28px 1fr auto;font-size:14px;letter-spacing:.02em}.board .lead{display:none}}
+@keyframes swing{50%{transform:rotateY(-84deg)}}.answer .leaf{animation:swing .5s cubic-bezier(.2,.7,.2,1) 2}
+@media(prefers-reduced-motion:reduce){.answer .leaf{animation:none}}
+.slip .go2{display:inline-flex;align-items:center;min-height:44px;margin-top:6px;font-weight:700;color:var(--paperink)}
+@media(min-width:900px){h1{font-size:40px}.board{margin-top:22px}}

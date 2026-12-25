@@ -1,6 +1,7 @@
 // 브라우저에서 누른 뒤의 일. 처음 화면은 정적 HTML이고, 같은 view 함수로 다시 그린다.
 import { todayKST } from './domain.mjs';
-import { homeBody, doorBody, doorsFor, doorFor, card, icsText, qHref, doorHref, slip, backBand, alertBand, staleBand, weekLabel } from './view.mjs';
+import { homeBody, doorBody, doorsFor, doorFor, card, icsText, qHref, doorHref, slip, backBand, alertBand, staleBand, weekLabel, TAP } from './view.mjs';
+import { knockEar } from './knock.mjs';
 
 const R = document.documentElement, B = document.body;
 const reduce = matchMedia('(prefers-reduced-motion:reduce)').matches;
@@ -54,7 +55,9 @@ function thud() {
 // 문 두드리기: 두 번 덜컹, 똑똑, 0.56초 뒤 쪽지가 문 밑으로 나온다
 function knockSlip(d, el, box, q) {
   if (!box) return;
-  if (el && !reduce) { el.classList.remove('knock', 'knock2'); void el.offsetWidth; el.classList.add('knock2'); }
+  if (el && !reduce) { el.classList.remove('knock', 'knock2', 'answer'); void el.offsetWidth; el.classList.add(d.st.s === 'o' ? 'answer' : 'knock2'); }
+  document.querySelector('.tap')?.classList.add('heard'); // 들으면 점이 켜진 채 멈춘다
+  ear.quiet(performance.now());
   thud(); navigator.vibrate?.([20, 140, 20]);
   const sl = slip(site, d, q);
   if (!sl) { box.innerHTML = '<p class="ck" role="status">이 주 답 원문은 받지 못했어요.</p>'; return; }
@@ -79,6 +82,52 @@ function tapper(fn1, fn2) {
   let last = 0;
   return () => { const t = performance.now(); if (t - last < 350) { last = 0; fn2(); } else { last = t; fn1(); } };
 }
+
+// 진짜 노크(정한모양.md 3차 1번): 폰 뒤 두 번, PC는 K 두 번. 대답하는 문은 지금 고른 문(밑줄)
+const ear = knockEar();
+let knockNow = null; // 화면마다 고른 문을 두드리는 함수
+let heardSensor = false;
+function onMotion(e) {
+  const a = e.acceleration;
+  if (!a || a.x == null) return; // 중력 뺀 값이 없는 기기는 듣지 않는다
+  if (!heardSensor) { heardSensor = true; tapText(); }
+  const m = Math.hypot(a.x, a.y, a.z || 0);
+  if (ear.feed(m, e.timeStamp || performance.now()) && knockNow && !document.hidden) knockNow();
+}
+const coarse = matchMedia('(pointer:coarse)').matches;
+const needAsk = () => typeof DeviceMotionEvent !== 'undefined' && typeof DeviceMotionEvent.requestPermission === 'function';
+let asked = store('motion'); // 'no'면 아이폰에서 거절함
+function tapText() {
+  const t = document.querySelector('.tap'); if (!t) return;
+  const phone = coarse && innerWidth < 900 && asked !== 'no' && (heardSensor || needAsk());
+  const [a, b] = phone ? TAP.phone : TAP.pc;
+  t.querySelector('.t1').textContent = a; t.querySelector('.t2').textContent = b;
+  t.querySelector('[data-ask]')?.remove();
+  if (phone && needAsk() && !heardSensor) {
+    t.insertAdjacentHTML('beforeend', '<button type="button" class="ask" data-ask>두드려서 묻기 켜기</button>');
+    t.querySelector('[data-ask]').onclick = async () => {
+      let r = 'denied';
+      try { r = await DeviceMotionEvent.requestPermission(); } catch (e) { }
+      if (r === 'granted') { addEventListener('devicemotion', onMotion); asked = 'yes'; }
+      else { asked = 'no'; store('motion', 'no'); }
+      tapText();
+    };
+  }
+  t.classList.toggle('ph', phone);
+}
+if (typeof DeviceMotionEvent !== 'undefined' && !needAsk()) addEventListener('devicemotion', onMotion);
+// 손가락이 닿은 동안, 복도를 미는 동안은 듣지 않는다
+addEventListener('touchstart', () => ear.hold(true), { passive: true, capture: true });
+addEventListener('touchend', () => { ear.hold(false); ear.quiet(performance.now(), 250); }, { passive: true, capture: true });
+addEventListener('touchcancel', () => ear.hold(false), { passive: true, capture: true });
+addEventListener('scroll', () => ear.quiet(performance.now(), 300), { passive: true, capture: true });
+let lastK = 0;
+addEventListener('keydown', e => {
+  if (e.key !== 'k' && e.key !== 'K' && e.key !== 'ㅏ') return;
+  if (e.metaKey || e.ctrlKey || e.altKey || e.repeat || e.target.closest?.('input,textarea,[contenteditable]')) return;
+  const t = performance.now();
+  if (t - lastK < 600) { lastK = 0; knockNow?.(); } else lastK = t;
+});
 
 function light() {
   const s = document.querySelector('.sw');
@@ -108,7 +157,7 @@ function openDoors() {
 }
 
 function knock(e) {
-  if (reduce) return;
+  if (reduce || e.classList.contains('open')) return; // 열린 문은 한 번 누르면 고르기만
   e.classList.remove('knock'); void e.offsetWidth; e.classList.add('knock');
   navigator.vibrate?.(30);
 }
@@ -165,11 +214,20 @@ function home(qi, { render = false, push = false } = {}) {
       r.scrollTo({ left: e.offsetLeft - padL - (far ? 0 : Math.min(e.offsetLeft - padL, 60)), behavior: far === 2 ? 'auto' : smooth() });
     }
   };
-  N.forEach((e, i) => e.onclick = L[i].st.s === 'o' ? () => pick(i) : tapper(() => pick(i), () => {
+  const knockAt = i => {
     const c = document.getElementById('card');
-    knockSlip(L[i], e, c.querySelector('.slipbox'), q);
-    c.scrollIntoView({ block: 'nearest', behavior: smooth() });
-  }));
+    if (!N[i].classList.contains('sel')) pick(i);
+    knockSlip(L[i], N[i], c.querySelector('.slipbox'), q);
+  };
+  // 첫 번째 누르기에 복도가 밀려 두 번째가 옆문에 닿아도, 0.35초 안이면 처음 누른 문을 두드린다
+  let lastT = 0, lastI = -1;
+  N.forEach((e, i) => e.onclick = () => {
+    const t = performance.now();
+    if (t - lastT < 350 && lastI >= 0) { const j = lastI; lastT = 0; lastI = -1; knockAt(j); }
+    else { lastT = t; lastI = i; pick(i); }
+  });
+  knockNow = () => { const i = N.findIndex(e => e.classList.contains('sel')); if (i >= 0) knockAt(i); };
+  tapText();
   drawBack();
   document.querySelectorAll('.q a').forEach(b => b.onclick = ev => {
     if (ev.metaKey || ev.ctrlKey || ev.shiftKey || ev.button) return;
@@ -198,10 +256,12 @@ function doorPage(key, qi, render) {
     first.classList.remove('hit'); void first.offsetWidth; first.classList.add('hit');
   });
   const big = document.querySelector('.big .door');
-  if (big && d && d.st.s !== 'o') {
+  knockNow = null;
+  if (big && d) {
     const bx = document.querySelector('.slipbox'), go = () => knockSlip(d, big, bx, q);
     big.onclick = tapper(() => knock(big), go);
     document.querySelector('[data-knock]')?.addEventListener('click', go);
+    knockNow = go;
   }
   document.querySelectorAll('[data-q]').forEach(a => a.onclick = ev => {
     if (ev.metaKey || ev.ctrlKey || ev.shiftKey || ev.button) return;
