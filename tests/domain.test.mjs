@@ -112,3 +112,29 @@ test('찾아보지 않은 곳은 못 찾았다고 하지 않는다', () => {
   assert.match(h, /아직 확인하지 않았어요/); assert.doesNotMatch(h, /못 찾았어요/); assert.match(h, /재 본 3주 중 1주/);
   assert.equal(doorFor(site, 'hanghae', q, '2026-12-25').n, 2);
 });
+
+// 2차: 첫 화면에서 찾은 것
+import { pickFinding, mentionSums } from '../src/domain.mjs';
+const L2 = [
+  { key: 'sprint', n: 2, p: { ...sprint, state: 'open', periods: [{ start: '2026-12-01', end: '2027-01-03' }] } },
+  { key: 'ssafy', n: 13, p: ssafy },
+  { key: 'boost', n: 13, p: boost },
+  { key: 'jungle', n: 2, p: jungle },
+].map(d => ({ ...d, st: doorStatus(d.p, '2026-12-25') }));
+const ai2 = { sprint: '000110101', ssafy: '111111111', boost: '111111111', jungle: '000000001' };
+
+test('찾은 것 ①: 잰 주 내내 권했고 받은 날 0인 문 중 많이 권한 것', () => {
+  const f = pickFinding(L2, ai2, weeks, '2026-12-25');
+  assert.equal(f.d.key, 'boost'); assert.equal(f.rule, 1); assert.equal(f.days, 0); assert.equal(f.k, 9); assert.equal(f.measured, 9);
+});
+test('찾은 것 ②: 없으면 받은 날이 확인된 닫힌 문 중 많이 권한 것', () => {
+  const f = pickFinding(L2.filter(d => d.key !== 'boost'), ai2, weeks, '2026-12-25');
+  assert.equal(f.d.key, 'ssafy'); assert.equal(f.rule, 2); assert.ok(f.days > 0);
+});
+test('찾은 것 ③: 둘 다 없으면 문 없이 숫자만', () => {
+  assert.equal(pickFinding(L2.filter(d => d.key === 'sprint'), ai2, weeks, '2026-12-25'), null);
+});
+test('숫자 한 줄: 문 이름이 나온 수와 지금 원서 받는 문의 수. 확인 안 됨은 열린 쪽에 안 넣는다', () => {
+  const u = { key: 'u', n: 6, p: { kind: 'door', state: 'unknown' }, st: { s: 'u' } };
+  assert.deepEqual(mentionSums([...L2, u]), { all: 36, open: 2 });
+});

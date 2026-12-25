@@ -172,3 +172,24 @@ export function oldYear(title, today, url = '') {
   const max = Math.max(...ys);
   return max < y ? max : null;
 }
+
+// 첫 화면에서 찾은 것(정한모양.md 2차 3번). L: 순서 매긴 문(st 있음), ai: 문마다 주별 줄, weeks: 잰 주
+// ① 잰 주 내내 권했고 모집을 다 확인했고 받은 날 0인 문 중 많이 권한 것 ② 받은 날이 확인된 닫힌 문 중 많이 권한 것 ③ 없으면 null
+export function pickFinding(L, ai, weeks, today) {
+  const ws = weeks.slice(-12);
+  const info = d => {
+    const row = (ai[d.key] || '').slice(-12), measured = [...row].filter(x => x !== '-').length, k = [...row].filter(x => x === '1').length;
+    const rec = recRow(d.p, ws, today);
+    const days = d.st.s === 'g' || rec.includes('?') ? null : daysOpen(d.p, ws[0], today);
+    return { d, k, measured, days };
+  };
+  const shut = L.filter(d => ['c', 'x'].includes(d.st.s)).map(info).filter(x => x.measured && x.days != null);
+  const byN = (a, b) => b.d.n - a.d.n;
+  const one = shut.filter(x => x.k === x.measured && x.days === 0).sort(byN)[0];
+  if (one) return { ...one, rule: 1 };
+  const two = shut.sort(byN)[0];
+  return two ? { ...two, rule: 2 } : null;
+}
+
+// 이 질문 답에 문 이름이 나온 수와, 그중 지금 원서 받는 문의 수
+export const mentionSums = L => ({ all: L.reduce((s, d) => s + d.n, 0), open: L.filter(d => d.st.s === 'o').reduce((s, d) => s + d.n, 0) });

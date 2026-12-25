@@ -3,7 +3,7 @@
 import fs from 'node:fs';
 import path from 'node:path';
 import { nameIndex, recentCounts, sortDoorsOut, aiRow, programsIn, counted, quoteSentence, oldYear, todayKST, labelOf } from '../src/domain.mjs';
-import { homeBody, doorBody, doorsFor, headline, esc, ogBody } from '../src/view.mjs';
+import { homeBody, doorBody, doorsFor, headline, esc, ogBody, notFoundBody, KICK } from '../src/view.mjs';
 
 const ROOT = path.resolve(path.dirname(new URL(import.meta.url).pathname), '..');
 const RAW = path.resolve(process.env.RAW || path.join(ROOT, 'data/raw'));
@@ -96,7 +96,7 @@ const page = ({ rel, title, desc, og, body, view }) => `<!doctype html><html lan
 <meta property="og:type" content="website"><meta property="og:title" content="${esc(title)}"><meta property="og:description" content="${esc(desc)}"><meta property="og:url" content="${ORIGIN}${BASE}${rel}"><meta property="og:image" content="${ORIGIN}${BASE}og/${og}.png"><meta property="og:image:width" content="1200"><meta property="og:image:height" content="630"><meta name="twitter:card" content="summary_large_image">
 <meta name="theme-color" content="#0a0b0a"><link rel="icon" href="${BASE}favicon.svg"><link rel="preload" href="${BASE}data/site.json" as="fetch" crossorigin fetchpriority="high">${['app', 'view', 'domain'].map(m => `<link rel="modulepreload" href="${BASE}app/${m}.mjs" fetchpriority="high">`).join('')}<link rel="stylesheet" href="${BASE}fonts/fonts.css"><link rel="stylesheet" href="${BASE}style.css">
 <script>try{if(localStorage.getItem('light')==='day')document.documentElement.dataset.t='day'}catch(e){}</script>
-</head><body data-view="${esc(view)}">${body}<script type="module" src="${BASE}app/app.mjs"></script></body></html>`;
+</head><body data-view="${esc(view)}" data-week="${weeks[weeks.length - 1]}">${body}<script type="module" src="${BASE}app/app.mjs"></script></body></html>`;
 
 const plain = s => s.replace(/<br>/g, ' ').replace(/<[^>]+>/g, '');
 const pages = [];
@@ -104,7 +104,7 @@ site.questions.forEach((q, qi) => {
   const L = doorsFor(site, q, today), H = headline(site, q, L);
   const rel = q.key === 'free' ? '' : `q/${q.key}/`;
   const title = q.key === 'free' ? `거기 문 열었어요? AI가 권한 부트캠프, 지금 열린 문` : `${q.chip} 부트캠프, AI가 권한 문 중 지금 열린 문 | 거기 문 열었어요?`;
-  const desc = `${plain(H.h1)}. AI에게 ${q.text} 하고 물었을 때 나온 과정마다 지금 원서를 받는지 공식 쪽에서 확인했어요. 출처: GenRank.com`;
+  const desc = `${KICK} ${plain(H.h1)}. AI에게 ${q.text} 하고 물었을 때 나온 과정마다 지금 원서를 받는지 공식 쪽에서 확인했어요. 출처: GenRank.com`;
   w(rel + 'index.html', page({ rel, title, desc, og: 'q-' + q.key, body: homeBody(site, qi, today), view: `home:${qi}` }));
   pages.push({ rel, og: 'q-' + q.key, kind: 'q', qi });
 });
@@ -117,7 +117,7 @@ for (const k in site.programs) {
   w(rel + 'index.html', page({ rel, title, desc, og: 'door-' + k, body: doorBody(site, k, qi, today), view: `door:${k}:${qi}` }));
   pages.push({ rel, og: 'door-' + k, kind: 'door', key: k, qi });
 }
-w('404.html', page({ rel: '404.html', title: '없는 쪽이에요 | 거기 문 열었어요?', desc: '없는 쪽이에요.', og: 'q-free', body: `<div class="w"><h1 class="d">없는 쪽이에요</h1><p><a href="${BASE}">처음으로</a></p></div>`, view: 'none' }));
+w('404.html', page({ rel: '404.html', title: '여기에는 문이 없어요 | 거기 문 열었어요?', desc: '주소가 틀렸거나 없어진 과정이에요.', og: 'q-free', body: notFoundBody(site, today), view: '404' }));
 w('robots.txt', `User-agent: *\nAllow: /\nSitemap: ${ORIGIN}${BASE}sitemap.xml\n`);
 w('sitemap.xml', `<?xml version="1.0" encoding="UTF-8"?>\n<urlset xmlns="http://www.sitemaps.org/schemas/sitemap/0.9">\n${pages.map(p => `<url><loc>${ORIGIN}${BASE}${p.rel}</loc><lastmod>${today}</lastmod></url>`).join('\n')}\n</urlset>\n`);
 // 공유 그림 원본. scripts/og.py가 찍어 og/<이름>.png로 바꾸고 원본은 치운다
