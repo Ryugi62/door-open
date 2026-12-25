@@ -1,0 +1,13 @@
+{
+  "name": "door-open",
+  "private": true,
+  "type": "module",
+  "description": "거기 문 열었어요? AI가 권한 부트캠프 중 지금 원서 받는 곳",
+  "scripts": {
+    "test": "node --test tests/*.test.mjs",
+    "fetch": "node scripts/fetch.mjs data/raw",
+    "build": "node scripts/build.mjs",
+    "og": "python3 scripts/og.py site"
+  },
+  "license": "MIT"
+}
