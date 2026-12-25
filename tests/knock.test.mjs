@@ -132,8 +132,16 @@ test('0.5초마다 걷는 흔들림(세기 3.5, 사이 0.8)에는 대답하지 �
   assert.equal(raw(knockEar(), s).length, 0);
   const w = []; for (let t = 0; t < 4000; t += 16) w.push([t, t % 500 < 50 ? 5 : 0.6]);
   assert.equal(raw(knockEar(), w).length, 0, '좁은 걸음 0.05초, 사이 0.6');
+  // 12/26 실제 주소 시뮬레이터 크롬: 쪽을 열고 가만히 있다가 걷기 시작하면 앞의 조용한 때가 1초 평균을 묽혀 5판에 2판 대답했다
+  for (const lead of [300, 500, 700, 900]) {
+    const v = calm(0, lead); for (let t = lead; t < lead + 4000; t += 16) v.push([t, (t - lead) % 500 < 100 ? 3.5 : 0.8]);
+    assert.equal(raw(knockEar(), v).length, 0, `조용히 ${lead}ms 뒤 걷기`);
+  }
 });
 test('손에 들고 잔떨림(0.3)이 있어도 두 번 친 것은 대답한다', () => {
   const s = []; for (let t = 0; t < 2500; t += 16) s.push([t, (t >= 1000 && t < 1020) || (t >= 1250 && t < 1270) ? 6 : 0.3 * (1 + 0.3 * Math.sin(t))]);
   assert.equal(raw(knockEar(), s).length, 1);
+  // 손에 든 폰은 똑 뒤에 0.1초쯤 잔울림(1.5)이 남는다. 0.2초 사이 두 번이어도 대답한다
+  const r = []; for (let t = 0; t < 2500; t += 16) { const k = [1000, 1200].find(a => t >= a && t < a + 100); r.push([t, k === undefined ? 0.2 : t - k < 20 ? 6 : 1.5]); }
+  assert.equal(raw(knockEar(), r).length, 1, '잔울림 있는 두 번');
 });
