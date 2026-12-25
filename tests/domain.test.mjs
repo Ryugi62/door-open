@@ -1,6 +1,8 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import { doorStatus, recRow, daysOpen, orderDoors, quoteSentence, oldYear, reminderDay, aiRow, recentCounts, sortDoorsOut, nameIndex } from '../src/domain.mjs';
+import { doorStatus, recRow, daysOpen, orderDoors, quoteSentence, oldYear, reminderDay, openCourses, aiRow, recentCounts, sortDoorsOut, nameIndex } from '../src/domain.mjs';
+import fs from 'node:fs';
+import { icsText, doorFor, doorBody } from '../src/view.mjs';
 
 const ssafy = { key: 'ssafy', kind: 'door', state: 'closed', checked: '2026-12-24', complete: true,
   periods: [{ start: '2026-10-26', end: '2026-11-09' }, { start: '2026-04-27', end: '2026-05-11' }],
@@ -74,4 +76,39 @@ test('글 제목의 지난 해', () => {
   assert.equal(oldYear('2025년 부트캠프 모음', '2026-12-25'), 2025);
   assert.equal(oldYear('2026 Best Bootcamps', '2026-12-25'), null);
   assert.equal(oldYear('spartacodingclub.kr', '2026-12-25', 'https://x.kr/blog/2025-%EB%B6%80'), 2025);
+});
+
+const real = JSON.parse(fs.readFileSync(new URL('../programs.yml', import.meta.url), 'utf8')).programs;
+const P = k => real.find(p => p.key === k);
+test('과정이 여럿인 문은 하나라도 받으면 열려 있고, 남은 마감 중 가장 이른 날을 보인다', () => {
+  const at = (k, d) => { const s = doorStatus(P(k), d); return [s.s, s.deadline]; };
+  assert.deepEqual(at('sprint', '2026-12-25'), ['o', '2027-01-03']);
+  assert.deepEqual(at('sprint', '2027-01-04'), ['o', '2027-01-20']);
+  assert.deepEqual(at('sprint', '2027-02-05'), ['c', undefined]);
+  assert.deepEqual(at('nbcamp', '2026-12-29'), ['o', '2026-12-30']);
+  assert.deepEqual(at('nbcamp', '2027-01-08'), ['o', '2027-01-08']);
+  assert.equal(openCourses(P('sprint'), '2026-12-25').length, 8);
+});
+
+test('과정끼리 기간이 겹쳐도 받은 날은 하루 한 번만 센다', () => {
+  assert.equal(daysOpen(P('sesac'), '2026-10-25', '2026-12-25'), 59);
+  assert.equal(daysOpen(P('kakao'), '2026-10-25', '2026-12-25'), 22);
+  assert.equal(daysOpen(P('swm'), '2026-10-25', '2026-12-25'), 0);
+});
+
+test('알릴 날이 이미 왔으면 내일로 잡는다', () => {
+  const day = (p, t) => reminderDay(doorStatus(p, t), t).day;
+  assert.equal(day(ssafy, '2026-12-25'), '2027-04-20');
+  for (const [t, want] of [['2027-04-20', '2027-04-21'], ['2027-04-22', '2027-04-23'], ['2027-04-26', '2027-04-27']]) assert.equal(day(ssafy, t), want);
+  assert.equal(day({ ...sprint, periods: [{ end: '2026-12-26' }] }, '2026-12-25'), '2026-12-26');
+  const st = doorStatus(ssafy, '2027-04-22');
+  assert.match(icsText({ key: 'ssafy', p: ssafy, st }, '2027-04-22').text, /DTSTART;VALUE=DATE:20270423/);
+});
+
+test('찾아보지 않은 곳은 못 찾았다고 하지 않는다', () => {
+  const q = { key: 'free', slug: 's', chip: '무료', answers: 24, counts: { hanghae: 2 }, ai: { hanghae: '010' }, quotes: {}, doors: [{ key: 'hanghae', n: 2 }] };
+  const site = { base: '/', repo: '', weeks: ['2026-12-06', '2026-12-13', '2026-12-20'], questions: [q], programs: { hanghae: { ...P('hanghae'), home: 'free' } } };
+  const h = doorBody(site, 'hanghae', 0, '2026-12-25');
+  assert.match(h, /아직 확인하지 않았어요/); assert.doesNotMatch(h, /못 찾았어요/); assert.match(h, /재 본 3주 중 1주/);
+  assert.equal(doorFor(site, 'hanghae', q, '2026-12-25').n, 2);
 });

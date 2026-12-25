@@ -70,7 +70,7 @@ export function sortDoorsOut({ counts, seen }) {
   }
   const byN = (a, b) => b.n - a.n || labelOf(a.p).localeCompare(labelOf(b.p), 'ko');
   doors.sort(byN); free.sort(byN); not.sort(byN);
-  return { doors: doors.slice(0, MAX_DOORS), free, not };
+  return { doors: doors.slice(0, MAX_DOORS), rest: doors.slice(MAX_DOORS), free, not };
 }
 
 // 모집 상태. today는 'YYYY-MM-DD'(한국 날짜)
@@ -93,11 +93,16 @@ export function doorStatus(p, today) {
   return { s: 'c', next: null, lapsed, lastEnd: lapsed ? ps.map(x => x.end).sort().pop() : null };
 }
 
-// 알리는 날: 공식 발표면 그날, 예상이면 7일 앞, 마감이면 하루 앞. 아침 9시
-export function reminderDay(st) {
-  if (st.s === 'o' && st.deadline && st.left >= 1) return { day: addDays(st.deadline, -1), kind: 'deadline' };
-  if (st.s === 'c' && st.next) return { day: st.official ? st.next : addDays(st.next, -7), kind: st.official ? 'official' : 'guess' };
-  return null;
+// 오늘 받는 과정들(마감 이른 순)
+export const openCourses = (p, today) => (p.periods || []).filter(x => startOf(x, p) && startOf(x, p) <= today && today <= x.end).sort((a, b) => a.end < b.end ? -1 : a.end > b.end ? 1 : 0);
+
+// 알리는 날: 공식 발표면 그날, 예상이면 7일 앞, 마감이면 하루 앞. 아침 9시. 그날이 이미 왔으면 내일(soon)
+export function reminderDay(st, today) {
+  let day, kind;
+  if (st.s === 'o' && st.deadline && st.left >= 1) { day = addDays(st.deadline, -1); kind = 'deadline'; }
+  else if (st.s === 'c' && st.next) { day = st.official ? st.next : addDays(st.next, -7); kind = st.official ? 'official' : 'guess'; }
+  else return null;
+  return today && day <= today ? { day: addDays(today, 1), kind, soon: true } : { day, kind };
 }
 
 // 주마다 원서를 받았나: 'o' 받음, '.' 안 받음, '?' 확인 못 함
@@ -115,13 +120,13 @@ export function recRow(p, weekStarts, today) {
 // 첫 칸의 일요일부터 오늘까지 실제 원서를 받은 날 수. 모집을 다 확인 못 했으면 null
 export function daysOpen(p, firstWeek, today) {
   if (!p || p.kind !== 'door' || !p.complete || p.state === 'gone' || p.state === 'unknown') return null;
-  let n = 0;
+  const days = new Set(); // 과정끼리 기간이 겹쳐도 하루는 한 번
   for (const x of p.periods || []) {
     if (!x.start) return null;
     const a = Math.max(d2n(x.start), d2n(firstWeek)), b = Math.min(d2n(x.end), d2n(today));
-    if (b >= a) n += b - a + 1;
+    for (let i = a; i <= b; i++) days.add(i);
   }
-  return n;
+  return days.size;
 }
 
 // 문 순서: 마감 있는 열린 문(이른 순) → 마감 없는 열린 문 → 닫힌 문(열리는 날 이른 순) → 닫힌 문(날짜 모름) → 안 엶 → 없어짐 → 확인 안 됨. 같으면 많이 권한 순
@@ -137,8 +142,8 @@ export function orderDoors(items, today) {
   });
 }
 
-// 시작일을 모르는 열린 모집은 공식 쪽에서 본 날부터 받았다고 본다
-const startOf = (x, p) => x.start || (p.state === 'open' ? p.checked : null);
+// 시작일을 모르면 확실한 날만 센다: 열린 모집은 공식 쪽에서 본 날부터, 끝난 모집은 마감 날 하루
+const startOf = (x, p) => x.start || (p.state === 'open' ? p.checked : x.end);
 
 export const checkedAgo = (p, today) => p && p.checked ? d2n(today) - d2n(p.checked) : null;
 

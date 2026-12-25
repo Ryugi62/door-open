@@ -34,7 +34,7 @@ if (!weeks.length) throw new Error('받은 주가 없어요: ' + RAW);
 
 const MODEL_KO = { 'Naver AI Tab': '네이버 AI탭', 'Naver AI Briefing': '네이버 AI 브리핑', 'Google AI Overviews': '구글 AI 개요' };
 const site = { base: BASE, repo: REPO, weeks, built: today, questions: [], programs: {} };
-const unclassified = new Map();
+const unclassified = new Map(), later = [];
 
 for (const [key, slug, chip, phrase] of CHIPS) {
   const meta = qmeta.find(q => q.slug === slug);
@@ -49,16 +49,7 @@ for (const [key, slug, chip, phrase] of CHIPS) {
   const out = sortDoorsOut(c);
   const q = { key, slug, chip, phrase, text: meta.text, answers: c.answers, counts: {}, ai: {}, quotes: {}, doors: [], free: out.free.map(x => labelOf(x.p)), not: out.not.map(x => labelOf(x.p)) };
   for (const [k, n] of c.counts) q.counts[k] = n;
-  for (const it of out.doors) {
-    let k = it.key, p = it.p;
-    if (p.kind === 'new') { // 표에 없는 이름: 정할 때까지 확인 안 된 문
-      k = 'n-' + (c.seen.get(it.key).entity || p.names[0]).replace(/[^\p{L}\p{N}-]+/gu, '-');
-      p = { key: k, name: p.names[0], names: p.names, kind: 'door', state: 'unknown', url: null, why: '새로 나온 이름이라 아직 공식 쪽을 확인하지 못했어요.' };
-      unclassified.set(p.name, it.n);
-    }
-    const sp = site.programs[k] || (site.programs[k] = { ...p, key: k, entity: c.seen.get(it.key).entity, home: key, homeN: it.n });
-    if (sp.home !== 'free' && it.n > sp.homeN) { sp.home = key; sp.homeN = it.n; } // 무료 질문에 선 문은 무료 질문이 기본
-    q.doors.push({ key: k, n: it.n });
+  const fill = (k, it, p) => { // 주마다 권했나와 답 한 문장
     q.counts[k] = it.n;
     q.ai[k] = aiRow(ws, it.key, idx);
     // 가장 최근에 이 이름을 댄 주에서, 내용이 가장 많은 한 문장
@@ -73,9 +64,23 @@ for (const [key, slug, chip, phrase] of CHIPS) {
         cites: (r.citations || []).slice(0, 3).map(x => ({ t: x.title, u: x.url, d: x.domain, old: oldYear(x.title, today, x.url) })) };
       break;
     }
+  };
+  for (const it of out.doors) {
+    let k = it.key, p = it.p;
+    if (p.kind === 'new') { // 표에 없는 이름: 정할 때까지 확인 안 된 문
+      k = 'n-' + (c.seen.get(it.key).entity || p.names[0]).replace(/[^\p{L}\p{N}-]+/gu, '-');
+      p = { key: k, name: p.names[0], names: p.names, kind: 'door', state: 'unknown', url: null, why: '새로 나온 이름이라 아직 공식 쪽을 확인하지 못했어요.' };
+      unclassified.set(p.name, it.n);
+    }
+    const sp = site.programs[k] || (site.programs[k] = { ...p, key: k, entity: c.seen.get(it.key).entity, home: key, homeN: it.n });
+    if (sp.home !== 'free' && it.n > sp.homeN) { sp.home = key; sp.homeN = it.n; } // 무료 질문에 선 문은 무료 질문이 기본
+    q.doors.push({ key: k, n: it.n });
+    fill(k, it, p);
   }
+  later.push(() => { for (const it of out.rest) if (site.programs[it.key]) fill(it.key, it, it.p); }); // 복도에는 못 섰지만 다른 질문에서 문 쪽이 있는 과정
   site.questions.push(q);
 }
+for (const f of later) f();
 for (const k in site.programs) { delete site.programs[k].homeN; site.programs[k].checked ||= table.checked_default; }
 
 // ---- 쓰기 ----
@@ -89,7 +94,7 @@ w('data/site.json', JSON.stringify(site));
 const page = ({ rel, title, desc, og, body, view }) => `<!doctype html><html lang="ko"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
 <title>${esc(title)}</title><meta name="description" content="${esc(desc)}"><link rel="canonical" href="${ORIGIN}${BASE}${rel}">
 <meta property="og:type" content="website"><meta property="og:title" content="${esc(title)}"><meta property="og:description" content="${esc(desc)}"><meta property="og:url" content="${ORIGIN}${BASE}${rel}"><meta property="og:image" content="${ORIGIN}${BASE}og/${og}.png"><meta property="og:image:width" content="1200"><meta property="og:image:height" content="630"><meta name="twitter:card" content="summary_large_image">
-<meta name="theme-color" content="#0a0b0a"><link rel="icon" href="${BASE}favicon.svg"><link rel="stylesheet" href="${BASE}fonts/fonts.css"><link rel="stylesheet" href="${BASE}style.css">
+<meta name="theme-color" content="#0a0b0a"><link rel="icon" href="${BASE}favicon.svg"><link rel="preload" href="${BASE}data/site.json" as="fetch" crossorigin fetchpriority="high">${['app', 'view', 'domain'].map(m => `<link rel="modulepreload" href="${BASE}app/${m}.mjs" fetchpriority="high">`).join('')}<link rel="stylesheet" href="${BASE}fonts/fonts.css"><link rel="stylesheet" href="${BASE}style.css">
 <script>try{if(localStorage.getItem('light')==='day')document.documentElement.dataset.t='day'}catch(e){}</script>
 </head><body data-view="${esc(view)}">${body}<script type="module" src="${BASE}app/app.mjs"></script></body></html>`;
 
