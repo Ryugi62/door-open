@@ -6,14 +6,17 @@
 // 오래 비었으면 그사이에 내려갔다고 보고, 바탕 세기는 조용한 표본만으로 시간에 맞춰 잰다.
 // 똑은 짧다. min 위에 머문 표본들이 knockMax보다 길게 걸치면 미는 힘이다. 길게 민 것 가운데 표본이 비면 둘로 갈라져 보이므로(12/26 검수),
 // 똑인지는 값이 내려간 뒤(또는 다음 묶음이 올라선 뒤) 그 묶음의 길이를 보고 정한다. 그래서 대답은 두 번째 똑이 끝난 다음 표본에 나온다.
-export function knockEar({ min = 2.2, ratio = 3, gapMin = 120, gapMax = 600, rest = 1200, walk = 1.5, ring = 90, knockMax = 100, knockTight = 40, gapLost = 60 } = {}) {
+export function knockEar({ min = 2.2, ratio = 3, gapMin = 120, gapMax = 600, rest = 1200, walk = 1.5, ring = 90, knockMax = 100, knockTight = 40, splitQuiet = 100, gapLost = 60 } = {}) {
   let hist = [], first = null, lastSpike = -1e9, quietUntil = -1e9, held = false;
   let prevT = -1e9, prevM = 0, run = null; // run = { start, last, ok } 지금 min 위에 있는 묶음
   // 묶음 하나가 끝났을 때: 짧고 조건에 맞았으면 똑 하나. 두 번째 똑이면 true
   const close = (r, t) => {
     const long = r.last - r.start > (r.tight ? knockTight : knockMax);
     if (long) first = null;
-    if (!r.ok || held || t < quietUntil || long) return false;
+    // 두 조각 사이 빈 시간이 짧으면 한 번 친 것(또는 아주 빨리 두 번)이 늘어난 것이다. 따로 친 두 똑은 사이에 조용한 때가 있다
+    const near = r.quietBefore !== undefined && r.quietBefore < splitQuiet;
+    if (near) first = null;
+    if (!r.ok || held || t < quietUntil || long || near) return false;
     if (first !== null && r.start - first > gapMax) first = null;
     if (first !== null && r.start - first >= gapMin) { first = null; quietUntil = t + rest; return true; }
     first = r.start;
@@ -32,11 +35,12 @@ export function knockEar({ min = 2.2, ratio = 3, gapMin = 120, gapMax = 600, res
       // 올라선 채 표본이 비고 다시 올라선 채면 똑 두 번일 수도, 민 것이 끊긴 것일 수도 있다. 그때는 두 조각 모두 knockTight 안이어야 똑이다
       // (12/25 기록: 진짜 두 번 친 것은 조각이 11ms·3ms였다)
       const split = !!run && up && lost;
+      const quietBefore = split ? t - run.last : undefined;
       if (run && (!up || lost)) { if (split) run.tight = true; hit = close(run, t); run = null; }
       if (up && !run) {
         const ok = !held && t >= quietUntil && avg1 <= walk && m > ratio * base && t - lastSpike > ring;
         if (ok) lastSpike = t;
-        run = { start: t, last: t, ok, tight: split };
+        run = { start: t, last: t, ok, tight: split, quietBefore };
       } else if (up) run.last = t;
       prevT = t; prevM = m;
       hist.push([t, m]);
