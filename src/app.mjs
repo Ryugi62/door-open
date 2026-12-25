@@ -64,11 +64,12 @@ function knockSlip(d, el, box, q) {
   box.innerHTML = `${sl.html}<div class="slip-act"><button type="button" class="b2" data-share>이 장면 보내기</button><button type="button" class="b2" data-fold>접기</button></div>`;
   box.querySelector('[data-fold]').onclick = () => { box.innerHTML = ''; };
   box.querySelector('[data-share]').onclick = async ev => {
+    const btn = ev.currentTarget; // await 뒤에는 currentTarget이 비므로 먼저 잡는다
     const url = location.origin + doorHref(site, d, q), title = `${d.p.name}, ${sl.ans[0]}`;
     try { if (navigator.share) { await navigator.share({ title, text: `AI는 권했는데 문 안에서는: ${sl.ans[0]}`, url }); return; } } catch (e) { if (e.name === 'AbortError') return; }
     try { await navigator.clipboard.writeText(url); } catch (e) { }
     box.querySelector('.copied')?.remove();
-    ev.currentTarget.parentNode.insertAdjacentHTML('afterend', '<p class="ck copied" role="status">주소를 복사했어요</p>');
+    btn.parentNode.insertAdjacentHTML('afterend', '<p class="ck copied" role="status">주소를 복사했어요</p>');
   };
   // 쪽지 끝이 보이게. 폰 문 쪽은 아래 붙은 단추 줄에 가리지 않게
   setTimeout(() => {
