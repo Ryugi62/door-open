@@ -16,6 +16,23 @@ AI에게 무료 코딩 부트캠프를 물으면 이름을 여럿 댑니다. 그
 - 무료 질문 답에 문 이름이 89번 나왔는데, 지금 원서 받는 문은 13번이었습니다. 이 숫자와 위 한 줄은 첫 화면 복도 바로 아래에 두 줄 칸(AI가 권한 주, 원서 받은 주)과 함께 보입니다. 빌드할 때마다 다시 셉니다.
 - SSAFY도 9주 내내 나왔지만 10월 25일 주부터 원서를 받은 날은 15일입니다. SW마에스트로는 9주 중 7주 나왔고 원서를 받은 날은 0일입니다.
 
+## 폰에서 본 화면 (390px, 밤)
+| 첫 화면 | 찾은 것과 두 줄 칸 | 문 두드리기 쪽지 |
+|---|---|---|
+| ![](docs/states/390-night-home.png) | ![](docs/device/w390-day-home.png) | ![](docs/states/390-night-knock.png) |
+
+안드로이드 크롬과 폭 7가지에서 본 기록은 [docs/device.md](docs/device.md)에 있습니다.
+
+## 주소마다 제목, 설명, 공유 그림
+질문 8개와 과정마다 따로 열리는 주소가 있고, 주소마다 그 내용에 맞는 title, meta description, og:image를 만들 때 정적 HTML에 넣습니다(scripts/build.mjs). 안 연 문과 닫힌 문의 공유 그림은 문 두드리기 쪽지 장면입니다.
+
+| 주소 | 제목 | 공유 그림 |
+|---|---|---|
+| [/](https://ryugi62.github.io/door-open/) | 거기 문 열었어요? AI가 권한 부트캠프, 지금 열린 문 | [q-free.png](https://ryugi62.github.io/door-open/og/q-free.png) |
+| [/q/backend/](https://ryugi62.github.io/door-open/q/backend/) | 백엔드 부트캠프, AI가 권한 문 중 지금 열린 문 | [q-backend.png](https://ryugi62.github.io/door-open/og/q-backend.png) |
+| [/door/boostcamp/](https://ryugi62.github.io/door-open/door/boostcamp/) | 네이버 부스트캠프, 지금 원서 받나요? 2026년에는 문을 열지 않았어요 | [door-boostcamp.png](https://ryugi62.github.io/door-open/og/door-boostcamp.png) |
+| [/door/ssafy/](https://ryugi62.github.io/door-open/door/ssafy/) | SSAFY, 지금 원서 받나요? 닫힘. 4월 말쯤 열릴 듯해요 | [door-ssafy.png](https://ryugi62.github.io/door-open/og/door-ssafy.png) |
+
 ## 다시 올 이유: 기다리기
 닫힌 문, 안 연 문, 확인 안 된 문에는 기다리기 단추가 있습니다. 누른 문과 그때 상태는 이 기기에만 둡니다(로그인, 서버 없음). 다음에 열면 맨 위에 기다린 문이 열렸는지 먼저 보입니다. 열린 문은 열렸어요와 마감, 원서 쓰러 가기 링크가 붙어 위로 올라옵니다. 새 측정 주가 들어왔으면 그것도 같이 적습니다.
 

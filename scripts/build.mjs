@@ -104,7 +104,7 @@ site.questions.forEach((q, qi) => {
   const L = doorsFor(site, q, today), H = headline(site, q, L);
   const rel = q.key === 'free' ? '' : `q/${q.key}/`;
   const title = q.key === 'free' ? `거기 문 열었어요? AI가 권한 부트캠프, 지금 열린 문` : `${q.chip} 부트캠프, AI가 권한 문 중 지금 열린 문 | 거기 문 열었어요?`;
-  const desc = `${KICK} ${plain(H.h1)}. AI에게 ${q.text} 하고 물었을 때 나온 과정마다 지금 원서를 받는지 공식 쪽에서 확인했어요. 출처: GenRank.com`;
+  const desc = `${q.key === 'free' ? KICK + ' ' : ''}${plain(H.h1)}. AI에게 ${q.text} 하고 물었을 때 나온 과정마다 지금 원서를 받는지 공식 쪽에서 확인했어요. 출처: GenRank.com`;
   w(rel + 'index.html', page({ rel, title, desc, og: 'q-' + q.key, body: homeBody(site, qi, today), view: `home:${qi}` }));
   pages.push({ rel, og: 'q-' + q.key, kind: 'q', qi });
 });
