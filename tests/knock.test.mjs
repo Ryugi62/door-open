@@ -27,6 +27,15 @@ test('한 번만 치거나 너무 느리게 두 번이면 아니다', () => {
   assert.equal(feed(knockEar(), 3, [[1, 6], [1.05, 6]]).length, 0); // 한 번 친 것이 두 표본에 걸친 것
 });
 
+test('길게 미는 힘(0.3초 넘게 센 값)은 두 번으로 세지 않는다', () => {
+  const plateau = [];
+  for (let k = 0; k < 18; k++) plateau.push([1 + k / 60, 7]);
+  assert.equal(feed(knockEar(), 3, plateau).length, 0);
+  const two = [];
+  for (let k = 0; k < 18; k++) { two.push([1 + k / 60, 7]); two.push([1.45 + k / 60, 7]); }
+  assert.equal(feed(knockEar(), 3, two).length, 0);
+});
+
 test('약한 흔들림과 걸을 때는 듣지 않는다', () => {
   assert.equal(feed(knockEar(), 3, [[1, 1.8], [1.25, 1.8]]).length, 0);
   assert.equal(feed(knockEar(), 4, [[2, 6], [2.25, 6]], 0.2, 1.2).length, 0);
