@@ -29,8 +29,8 @@ pip install playwright && python -m playwright install chromium && python3 scrip
 
 ## 쓴 GenRank.com API 경로
 부르는 곳은 `scripts/fetch.mjs` 한 파일이고, 바탕 주소는 `https://www.genrank.com/api/v2`입니다.
-- `GET https://www.genrank.com/api/v2/categories/services-education-coding/questions` 지금 재는 질문 목록(8개)
-- `GET https://www.genrank.com/api/v2/questions/{slug}/results?week=YYYY-MM-DD` 주마다 AI 답 원문, 나온 이름(entities), 인용한 글(citations)
+- `GET https://www.genrank.com/api/v2/categories/services-education-coding/questions?language=ko` 지금 재는 질문 목록(8개)
+- `GET https://www.genrank.com/api/v2/questions/{slug}/results?week=YYYY-MM-DD&language=ko` 주마다 AI 답 원문, 나온 이름(entities), 인용한 글(citations)
 - 링크: 질문 `https://www.genrank.com/ko-kr/q/{slug}`, 브랜드 `https://www.genrank.com/ko-kr/e/{entity slug}`, 카테고리 `https://www.genrank.com/ko-kr/c/services-education-coding`
 - 젠랭크 사이트 화면은 긁지 않습니다. 받은 답은 저장소에 올리지 않고(지수 재배포 금지), 화면에 쓰는 이름, 개수, 한 문장만 사이트에 넣습니다.
 
