@@ -1,6 +1,6 @@
 // 브라우저에서 누른 뒤의 일. 처음 화면은 정적 HTML이고, 같은 view 함수로 다시 그린다.
 import { todayKST } from './domain.mjs';
-import { homeBody, doorBody, doorsFor, doorFor, card, icsText, qHref, doorHref, slip, backBand, alertBand, staleBand, weekLabel, TAP } from './view.mjs';
+import { homeBody, doorBody, doorsFor, doorFor, card, icsText, qHref, doorHref, slip, backBand, alertBand, staleBand, weekLabel, TAP, porch, knockLabel } from './view.mjs';
 import { knockEar } from './knock.mjs';
 
 const R = document.documentElement, B = document.body;
@@ -52,32 +52,64 @@ function thud() {
   } catch (e) { }
 }
 
-// 문 두드리기: 두 번 덜컹, 똑똑, 0.56초 뒤 쪽지가 문 밑으로 나온다
-function knockSlip(d, el, box, q) {
+// 발소리: 낮게 한 번(70→45Hz 0.08초)
+function step() {
+  try {
+    ac ||= new (window.AudioContext || window.webkitAudioContext)();
+    const t0 = ac.currentTime, o = ac.createOscillator(), g = ac.createGain();
+    o.frequency.setValueAtTime(70, t0); o.frequency.exponentialRampToValueAtTime(45, t0 + .08);
+    g.gain.setValueAtTime(.45, t0); g.gain.exponentialRampToValueAtTime(.001, t0 + .1);
+    o.connect(g).connect(ac.destination); o.start(t0); o.stop(t0 + .11);
+  } catch (e) { }
+}
+
+// 문 두드리기(정한모양.md 4차 2번): 두 번 덜컹, 0.3초 쉬고 맨 아래 주부터 0.32초마다 발자국, 다 찍히면 글
+let playT = [], playing = null;
+const skipToEnd = () => { playT.forEach(clearTimeout); playT = []; if (playing) { playing.querySelectorAll('.fp').forEach(f => f.classList.add('on')); playing.classList.add('end'); playing = null; } };
+function knockPorch(d, el, box, q, no) {
   if (!box) return;
+  const cur = box.querySelector('.porch');
+  if (playing && cur && cur === playing && cur.dataset.k === d.key) return skipToEnd(); // 찍히는 중 다시 두드리면 끝 그림으로
+  skipToEnd();
   if (el && !reduce) { el.classList.remove('knock', 'knock2', 'answer'); void el.offsetWidth; el.classList.add(d.st.s === 'o' ? 'answer' : 'knock2'); }
-  document.querySelector('.tap')?.classList.add('heard'); // 들으면 점이 켜진 채 멈춘다
   ear.quiet(performance.now());
   thud(); navigator.vibrate?.([20, 140, 20]);
-  const sl = slip(site, d, q);
-  if (!sl) { box.innerHTML = '<p class="ck" role="status">이 주 답 원문은 받지 못했어요.</p>'; return; }
-  box.innerHTML = `${sl.html}<div class="slip-act"><button type="button" class="b2" data-share>이 장면 보내기</button><button type="button" class="b2" data-fold>접기</button></div>`;
-  box.querySelector('[data-fold]').onclick = () => { box.innerHTML = ''; };
-  box.querySelector('[data-share]').onclick = async ev => {
+  box.innerHTML = porch(site, d, q, today, no);
+  const P = box.querySelector('.porch');
+  foldFinding(d.key);
+  hint(P);
+  // 쪽지(AI가 한 말)는 장면 아래에 펼친다
+  P.querySelector('[data-said]')?.addEventListener('click', ev => {
+    const b = ev.currentTarget, sb = P.querySelector('.saidbox'), on = b.getAttribute('aria-expanded') === 'true';
+    if (on) { sb.innerHTML = ''; b.setAttribute('aria-expanded', 'false'); b.textContent = 'AI가 한 말 보기'; return; }
+    const sl = slip(site, d, q);
+    sb.innerHTML = sl ? sl.html : '<p class="ck" role="status">이 주 답 원문은 받지 못했어요.</p>';
+    b.setAttribute('aria-expanded', 'true'); b.textContent = 'AI가 한 말 접기';
+  });
+  P.querySelector('[data-share]').onclick = async ev => {
     const btn = ev.currentTarget; // await 뒤에는 currentTarget이 비므로 먼저 잡는다
-    const url = location.origin + doorHref(site, d, q), title = `${d.p.name}, ${sl.ans[0]}`;
-    try { if (navigator.share) { await navigator.share({ title, text: `AI는 권했는데 문 안에서는: ${sl.ans[0]}`, url }); return; } } catch (e) { if (e.name === 'AbortError') return; }
+    const url = location.origin + doorHref(site, d, q), t = P.querySelector('h3').textContent;
+    try { if (navigator.share) { await navigator.share({ title: `${d.p.name} 문 앞`, text: t, url }); return; } } catch (e) { if (e.name === 'AbortError') return; }
     try { await navigator.clipboard.writeText(url); } catch (e) { }
-    box.querySelector('.copied')?.remove();
+    P.querySelector('.copied')?.remove();
     btn.parentNode.insertAdjacentHTML('afterend', '<p class="ck copied" role="status">주소를 복사했어요</p>');
   };
-  // 쪽지 끝이 보이게. 폰 문 쪽은 아래 붙은 단추 줄에 가리지 않게
-  setTimeout(() => {
-    const r = box.getBoundingClientRect(), bar = document.getElementById('bar');
-    const bottom = innerHeight - (bar && innerWidth < 900 ? bar.offsetHeight : 0) - 12;
-    if (r.bottom > bottom) scrollBy({ top: r.bottom - bottom, behavior: smooth() });
-  }, reduce ? 0 : 600);
+  // 장면 위가 화면 위 8에 오게
+  const r = P.getBoundingClientRect();
+  if (Math.abs(r.top - 8) > 4) scrollBy({ top: r.top - 8, behavior: smooth() });
+  const fps = [...P.querySelectorAll('.fp')];
+  if (reduce) { fps.forEach(f => f.classList.add('on')); P.classList.add('end'); return; }
+  playing = P;
+  const t0 = 560 + 300; // 덜컹 두 번 뒤 0.3초
+  fps.forEach((f, i) => playT.push(setTimeout(() => {
+    f.classList.add('on'); step();
+    if (f.classList.contains('lit')) { P.classList.remove('blink'); void P.offsetWidth; P.classList.add('blink'); }
+  }, t0 + 320 * i)));
+  playT.push(setTimeout(() => { P.classList.add('end'); playing = null; }, t0 + 320 * fps.length + 60));
 }
+// 두드린 문이 찾은 것의 문과 같으면 찾은 것의 두 줄 칸을 접는다(같은 칸이 연달아 안 보이게)
+function foldFinding(key) { document.querySelectorAll('.find').forEach(f => f.classList.toggle('fold', !!key && f.dataset.k === key)); }
+function closePorch() { skipToEnd(); const b = document.getElementById('porch'); if (b) b.innerHTML = ''; foldFinding(null); }
 // 한 번 누르기는 고르기와 덜컹, 0.35초 안에 두 번이면 두드리기
 function tapper(fn1, fn2) {
   let last = 0;
@@ -91,18 +123,18 @@ let heardSensor = false;
 function onMotion(e) {
   const a = e.acceleration;
   if (!a || a.x == null) return; // 중력 뺀 값이 없는 기기는 듣지 않는다
-  if (!heardSensor) { heardSensor = true; tapText(); }
+  if (!heardSensor) { heardSensor = true; hint(); }
   const m = Math.hypot(a.x, a.y, a.z || 0);
   if (ear.feed(m, e.timeStamp || performance.now()) && knockNow && !document.hidden) knockNow();
 }
 const coarse = matchMedia('(pointer:coarse)').matches;
 const needAsk = () => typeof DeviceMotionEvent !== 'undefined' && typeof DeviceMotionEvent.requestPermission === 'function';
 let asked = store('motion'); // 'no'면 아이폰에서 거절함
-function tapText() {
-  const t = document.querySelector('.tap'); if (!t) return;
+// 두드린 뒤 한 줄(정한모양.md 4차 1번): 센서가 있는 폰은 폰 뒤, 아니면 K 두 번. 아이폰 허락 단추도 이 줄 옆
+function hint(P = document.querySelector('.porch')) {
+  const t = P?.querySelector('.hint'); if (!t) return;
   const phone = coarse && innerWidth < 900 && asked !== 'no' && (heardSensor || needAsk());
-  const [a, b] = phone ? TAP.phone : TAP.pc;
-  t.querySelector('.t1').textContent = a; t.querySelector('.t2').textContent = b;
+  t.querySelector('span').textContent = phone ? TAP.phone : TAP.pc;
   t.querySelector('[data-ask]')?.remove();
   if (phone && needAsk() && !heardSensor) {
     t.insertAdjacentHTML('beforeend', '<button type="button" class="ask" data-ask>두드려서 묻기 켜기</button>');
@@ -111,10 +143,9 @@ function tapText() {
       try { r = await DeviceMotionEvent.requestPermission(); } catch (e) { }
       if (r === 'granted') { addEventListener('devicemotion', onMotion); asked = 'yes'; }
       else { asked = 'no'; store('motion', 'no'); }
-      tapText();
+      hint();
     };
   }
-  t.classList.toggle('ph', phone);
 }
 if (typeof DeviceMotionEvent !== 'undefined' && !needAsk()) addEventListener('devicemotion', onMotion);
 // 손가락이 닿은 동안, 복도를 미는 동안은 듣지 않는다
@@ -125,11 +156,12 @@ addEventListener('scroll', () => ear.quiet(performance.now(), 300), { passive: t
 let lastK = 0;
 addEventListener('keydown', e => {
   if (e.key === 'Escape') { // 열린 쪽지는 Esc로 접는다
-    const bx = [...document.querySelectorAll('.slipbox')].find(b => b.querySelector('.slip'));
-    if (!bx) return;
-    const inside = bx.contains(document.activeElement);
-    bx.innerHTML = '';
-    if (inside) bx.parentNode.querySelector('[data-knock]')?.focus({ preventScroll: true });
+    const sb = [...document.querySelectorAll('.saidbox')].find(b => b.querySelector('.slip'));
+    if (!sb) return;
+    const inside = sb.contains(document.activeElement);
+    sb.innerHTML = '';
+    const b = sb.parentNode.querySelector('[data-said]');
+    if (b) { b.setAttribute('aria-expanded', 'false'); b.textContent = 'AI가 한 말 보기'; if (inside) b.focus({ preventScroll: true }); }
     return;
   }
   if (e.key !== 'k' && e.key !== 'K' && e.key !== 'ㅏ') return;
@@ -217,7 +249,12 @@ function home(qi, { render = false, push = false } = {}) {
     const c = document.getElementById('card');
     c.innerHTML = card(site, L[i], q, today); // 이야기 칸은 움직임을 기다리지 않고 바로 바뀐다
     wire(c, L[i], toOpen);
-    c.querySelector('[data-knock]')?.addEventListener('click', () => knockSlip(L[i], N[i], c.querySelector('.slipbox'), q));
+    c.querySelector('[data-knock]')?.addEventListener('click', () => knockAt(i));
+    // 두드리기 단추는 밑줄 그은 문을 따라간다. 다른 문 장면이 떠 있으면 접는다
+    const kb = document.querySelector('[data-kb]');
+    if (kb) { kb.querySelector('span').textContent = knockLabel(101 + i, L[i].p.name); kb.setAttribute('aria-label', `${101 + i}호 ${L[i].p.name} 문 두드리기`); fitKb(kb, i); }
+    const pk = document.querySelector('#porch .porch');
+    if (pk && pk.dataset.k !== L[i].key) closePorch();
     if (far !== 0) {
       if (far !== 2) { if (L[i].st.s !== 'o') knock(e); history.replaceState({ k: L[i].key }, ''); }
       const r = e.parentNode, padL = parseFloat(getComputedStyle(r).paddingLeft) || 20;
@@ -229,8 +266,16 @@ function home(qi, { render = false, push = false } = {}) {
   const knockAt = i => {
     const c = document.getElementById('card');
     if (!N[i].classList.contains('sel')) pick(i);
-    knockSlip(L[i], N[i], c.querySelector('.slipbox'), q);
+    knockPorch(L[i], N[i], document.getElementById('porch'), q, 101 + i);
   };
+  // 이름이 길어 한 줄을 넘으면 호수와 두드리기만
+  const fitKb = (kb, i) => { const sp = kb.querySelector('span'); sp.textContent = knockLabel(101 + i, L[i].p.name); if (sp.scrollWidth > sp.clientWidth + 1) sp.textContent = `${101 + i}호 두드리기`; };
+  const kb = document.querySelector('[data-kb]');
+  if (kb) {
+    kb.onclick = () => { if (!site || failed) return; knockNow?.(); };
+    const refit = () => { const i = N.findIndex(e => e.classList.contains('sel')); if (i >= 0 && kb.isConnected) fitKb(kb, i); };
+    document.fonts?.ready.then(refit); onresize = refit; // 글꼴이 늦게 오거나 폭이 바뀌면 다시 잰다
+  }
   // 두 번 누르기(정한모양.md 2차 5번): 첫 누르기 뒤 0.4초는 복도를 굴리지 않고, 그 안의 두 번째 누르기는 옆문에 닿아도 처음 누른 문이 받는다
   const TWICE = 400;
   let lastT = 0, lastI = -1;
@@ -240,7 +285,6 @@ function home(qi, { render = false, push = false } = {}) {
     else { lastT = t; lastI = i; pick(i, undefined, TWICE); }
   });
   knockNow = () => { const i = N.findIndex(e => e.classList.contains('sel')); if (i >= 0) knockAt(i); };
-  tapText();
   drawBack();
   document.querySelectorAll('.q a').forEach(b => b.onclick = ev => {
     if (ev.metaKey || ev.ctrlKey || ev.shiftKey || ev.button) return;
@@ -290,7 +334,7 @@ function doorPage(key, qi, render) {
   const big = document.querySelector('.big .door');
   knockNow = null;
   if (big && d) {
-    const bx = document.querySelector('.slipbox'), go = () => knockSlip(d, big, bx, q);
+    const no = doorsFor(site, q, today).findIndex(x => x.key === key), go = () => knockPorch(d, big, document.getElementById('porch'), q, no >= 0 ? 101 + no : 0);
     big.onclick = tapper(() => knock(big), go);
     document.querySelector('[data-knock]')?.addEventListener('click', go);
     knockNow = go;
@@ -335,12 +379,12 @@ function start(first) {
 }
 
 // 자료가 오기 전에 누른 것은 기억했다가 오면 바로 한다
-const WAITS = '.door, [data-cal], [data-open], #off';
+const WAITS = '.door, [data-cal], [data-open], #off, [data-kb]';
 let early = null;
 function onEarly(ev) {
   const e = ev.target.closest?.(WAITS);
   if (!e) return;
-  early = e.dataset.k ? `.door[data-k="${CSS.escape(e.dataset.k)}"]` : e.id ? '#' + e.id : e.dataset.cal != null ? '[data-cal]' : '[data-open]';
+  early = e.dataset.k ? `.door[data-k="${CSS.escape(e.dataset.k)}"]` : e.id ? '#' + e.id : e.dataset.kb != null ? '[data-kb]' : e.dataset.cal != null ? '[data-cal]' : '[data-open]';
   if (e.dataset.k) { document.querySelector('.door.sel')?.classList.remove('sel'); e.classList.add('sel'); }
   if (failed) fail();
 }
@@ -353,7 +397,10 @@ function band(html) {
   if (html) { at.insertAdjacentHTML('afterbegin', html); at.querySelector('[data-retry]')?.addEventListener('click', load); }
 }
 const hall = () => document.querySelector('.hall') || document.querySelector('.big');
+// 자료를 받는 중이거나 못 받았으면 두드리기 단추는 흐리게, 누를 수 없게
+function kbOff(on) { const k = document.querySelector('[data-kb]'); if (k) { k.disabled = on; k.classList.toggle('off', on); } }
 function waitLook(on) {
+  kbOff(on || failed);
   const h = hall(); if (!h) return;
   h.classList.toggle('wait', on);
   h.querySelector('.say')?.remove();
@@ -362,7 +409,7 @@ function waitLook(on) {
 function fail() {
   failed = true;
   slowT.forEach(clearTimeout); waitLook(false);
-  hall()?.classList.add('dim');
+  hall()?.classList.add('dim'); kbOff(true);
   band(alertBand(`자료를 못 받았어요. 문은 ${weekLabel(document.body.dataset.week || '') || '지난번'} 그대로예요. 문을 누르는 건 다시 받은 뒤에 돼요.`, { role: 'alert', retry: true }));
 }
 const base = document.querySelector('link[rel=icon]').getAttribute('href').replace('favicon.svg', '');
@@ -382,7 +429,7 @@ async function load() {
     got = await r.json();
   } catch { if (my === tries) fail(); return; }
   if (my !== tries) return; // 다시 받기를 또 눌렀으면 뒤의 것만 쓴다
-  slowT.forEach(clearTimeout); waitLook(false); band('');
+  slowT.forEach(clearTimeout); waitLook(false); band(''); kbOff(false);
   site = got;
   if (FORCE === 'empty') { const q = site.questions[route().qi]; q.doors = []; }
   if (FORCE === 'stale') { site.weeks = site.weeks.slice(0, -2); for (const q of site.questions) for (const k in q.ai) q.ai[k] = q.ai[k].slice(0, -2); }

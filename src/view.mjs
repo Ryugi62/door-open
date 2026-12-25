@@ -1,8 +1,10 @@
 // 화면 글과 HTML. 만들기(정적 쪽)와 브라우저(누른 뒤)가 같은 함수를 쓴다. 모양은 정한모양.md를 따른다.
-import { doorStatus, orderDoors, recRow, daysOpen, reminderDay, openCourses, checkedAgo, oldYear, d2n, addDays, pickFinding, mentionSums } from './domain.mjs';
+import { doorStatus, orderDoors, recRow, daysOpen, reminderDay, openCourses, checkedAgo, oldYear, d2n, addDays, pickFinding, mentionSums, porchSteps, porchTitle } from './domain.mjs';
 
 // 여는 순간(정한모양.md 2차 1번). 첫 화면, README 첫 문단, 첫 화면 설명 첫 문장이 같은 글을 쓴다
 export const KICK = '퇴사하고 부트캠프를 찾다 AI 답을 받은 밤, 원서 쓰기 전에 열어 보는 곳이에요.';
+// 첫 화면 제목 아래 한 줄(정한모양.md 4차 1번). 긴 여는 순간은 README와 설명 글에만 둔다
+export const LINE = '퇴사하고 AI에게 부트캠프를 물은 밤, 원서 쓰기 전에.';
 
 export const esc = s => String(s ?? '').replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
 const md = s => `${+s.slice(5, 7)}월 ${+s.slice(8, 10)}일`;
@@ -109,7 +111,7 @@ export function act(d) {
 
 export function card(site, d, q, today) {
   const grLink = d.p.entity ? grE(d.p.entity) : grQ(q.slug);
-  return `<h3 class="nm d">${nm(d.p.name)}</h3><p class="st">${esc(d.t.st)}</p><p class="ck">${why(d, today)}</p><p class="said">${said(site, d, q, today)}</p><p class="ck"><button type="button" class="lk" data-knock>문 두드려 보기</button>&ensp;${gl('GenRank.com', grLink)} ${weekLabel(site.weeks[site.weeks.length - 1])}</p><div class="slipbox"></div><div class="act">${act(d)}</div>`;
+  return `<h3 class="nm d">${nm(d.p.name)}</h3><p class="st">${esc(d.t.st)}</p><p class="ck">${why(d, today)}</p><p class="said">${said(site, d, q, today)}</p><p class="ck"><button type="button" class="lk" data-knock>문 두드려 보기</button>&ensp;${gl('GenRank.com', grLink)} ${weekLabel(site.weeks[site.weeks.length - 1])}</p><div class="act">${act(d)}</div>`;
 }
 
 // 두 줄 칸(문 쪽과 첫 화면 찾은 것이 같이 쓴다). 새 측정을 못 받았으면 그 주는 두 줄 모두 짧은 가로줄
@@ -145,7 +147,7 @@ export function finding(site, q, L, today) {
   const tt = toldFor(site, d.p, q) ? esc(d.p.told.text.replace(/ 말한 곳은.*$/, '').replace(/답에서/, '주에').replace('하지 않았어요', '안 했어요')) : '';
   // PC는 회색 줄 안 그대로(.tl), 폰은 두 줄 칸 바로 아래 새 줄(.ck2). 보이는 건 늘 하나(style.css 12/26)
   const told = tt ? `<p class="ck ck2">${tt}</p>` : '', inl = tt ? `<span class="tl"> ${tt}</span>` : '';
-  return `<div class="w"><section class="find" aria-label="이 질문에서 찾은 것"><div><p class="fl">이 질문에서 찾은 것, ${last}</p><h2 class="d">${title}</h2><p class="ck">최근 4주 답 ${q.answers}개 중 ${d.n}개에 나왔어요.${inl}</p></div><div>${W.html}${told}${sum}<p class="lks"><a href="${esc(doorHref(site, d, q))}">이 문 보기</a>${gl('GenRank.com 주별 기록', grQ(q.slug))}</p></div></section></div>`;
+  return `<div class="w"><section class="find" data-k="${esc(d.key)}" aria-label="이 질문에서 찾은 것"><div><p class="fl">이 질문에서 찾은 것, ${last}</p><h2 class="d">${title}</h2><p class="ck">최근 4주 답 ${q.answers}개 중 ${d.n}개에 나왔어요.${inl}</p></div><div>${W.html}${told}${sum}<p class="lks"><a href="${esc(doorHref(site, d, q))}">이 문 보기</a>${gl('GenRank.com 주별 기록', grQ(q.slug))}</p></div></section></div>`;
 }
 
 // 문 두드리기 쪽지(정한모양.md 2차 5번). AI가 한 말과 문 안의 대답. 답 원문이 없으면 null
@@ -192,13 +194,54 @@ export function headline(site, q, L) {
   return { h1: `AI가 자주 권한 문 ${L.length}개${joint}<br>${second}`, src, more, n, off, no };
 }
 
-// 두드리기 띠(정한모양.md 3차 1번). 복도 바로 아래. 글은 기기에 따라 app.mjs가 고른다(센서 있음, 아이폰 허락 전, 센서 없음)
-const PHONE_SVG = '<svg viewBox="0 0 34 44" aria-hidden="true"><rect x="9" y="2" width="22" height="40" rx="4" fill="none" stroke="currentColor" stroke-width="2"/><path d="M2 15q4 3 0 7M2 25q4 3 0 7" fill="none" stroke="var(--light)" stroke-width="2" stroke-linecap="round"/></svg>';
-export const TAP = {
-  phone: ['폰 뒤를 똑똑 두 번 두드려 보세요', '밑줄 그은 문이 대답해요. 문을 두 번 눌러도 돼요.'],
-  pc: ['문을 두 번 누르면 똑똑 두드려요', '키보드로는 K를 두 번. 밑줄 그은 문이 대답해요.'],
-};
-export const tapBand = () => `<div class="w tapw"><div class="tap"><span class="ic">${PHONE_SVG}</span><p><b class="t1">${TAP.pc[0]}</b><small class="t2">${TAP.pc[1]}</small></p><span class="dots" aria-hidden="true"><i></i><i></i></span></div></div>`;
+// 두드리기 단추(정한모양.md 4차 1번). 복도 바로 아래, 고른 문의 호수와 이름을 따라간다
+const KNOCK_SVG = '<svg viewBox="0 0 22 22" aria-hidden="true"><path d="M4 6q3 5 0 10M9 4q4 7 0 14" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"/><rect x="13" y="3" width="6" height="16" rx="1" fill="currentColor"/></svg>';
+// IBM Plex Sans KR 700 17px 한 글자 폭 어림. 단추 글 칸(폰 350-74, PC 400-74)을 넘으면 호수만
+const btnW = t => [...t].reduce((a, c) => a + (/[가-힣]/.test(c) ? 17 : /[0-9A-Z]/.test(c) ? 10.5 : /[a-z]/.test(c) ? 9 : 5), 0);
+export const knockLabel = (no, name) => { const full = `${no ? `${no}호 ` : ''}${name} 두드리기`; return btnW(full) > 270 ? `${no ? `${no}호 ` : ''}두드리기` : full; };
+export const knockBtn = (no, name) => `<div class="w kbw"><button type="button" class="kb" data-kb aria-label="${esc(`${no ? `${no}호 ` : ''}${name} 문 두드리기`)}">${KNOCK_SVG}<span>${esc(knockLabel(no, name))}</span></button></div>`;
+// 두드린 뒤 한 줄. 기기에 따라 app.mjs가 고른다(센서 있음, 센서 없음)
+export const TAP = { phone: '다음엔 폰 뒤를 똑똑 두드려도 이 문이 대답해요.', pc: '다음엔 K를 두 번 눌러도 돼요.' };
+
+// 문 앞 9주(정한모양.md 4차 2번). 두 줄 칸과 같은 값을 문 앞 바닥에 발자국으로 찍는다
+function footSvg(x, y, s, side, f, i) {
+  if (f.miss) return `<g class="fp" style="--i:${i}"><line x1="${x - 6}" y1="${y}" x2="${x + 6}" y2="${y}" stroke="var(--sub)" stroke-width="2"/></g>`;
+  const fill = f.a ? (f.o ? 'var(--light)' : 'var(--ink)') : 'none', st = f.a ? 'none' : f.o ? 'var(--light)' : 'var(--sub)';
+  return `<g transform="translate(${x.toFixed(1)},${y.toFixed(1)}) scale(${s.toFixed(3)}) rotate(${side < 0 ? -8 : 8})"><g class="fp${f.o ? ' lit' : ''}" style="--i:${i}">${f.o ? '<ellipse rx="17" ry="24" fill="var(--light)" opacity=".18"/>' : ''}${f.nq ? '<ellipse rx="14" ry="21" fill="none" stroke="var(--sub)" stroke-width="1.2" stroke-dasharray="2 3"/>' : ''}<ellipse cy="-9" rx="7" ry="11" fill="${fill}" stroke="${st}" stroke-width="1.5"/><ellipse cy="10" rx="5.5" ry="6" fill="${fill}" stroke="${st}" stroke-width="1.5"/></g></g>`;
+}
+export const SCENE = { W: 400, H: 320, dw: 92, dh: 150, dy: 18 };
+export function sceneSvg(steps, s, no) {
+  const { W, H, dw, dh, dy } = SCENE, cx = W / 2, L = cx - dw / 2, R = cx + dw / 2, fy = dy + dh;
+  const p = [`<svg viewBox="0 0 ${W} ${H}" preserveAspectRatio="xMidYMid slice" aria-hidden="true">`,
+    `<rect y="${fy - 40}" width="${W}" height="40" fill="var(--dado)"/><rect y="${fy - 44}" width="${W}" height="4" fill="var(--rail)"/><rect y="${fy}" width="${W}" height="${H - fy}" fill="var(--floor)"/>`,
+    `<polygon points="${L},${fy} ${R},${fy} ${cx + 120},${H} ${cx - 120},${H}" fill="none" stroke="var(--line)"/>`];
+  if (s === 'u') p.push(`<rect x="${L - 4}" y="${dy - 4}" width="${dw + 8}" height="${dh + 4}" fill="var(--wall)" stroke="var(--none)" stroke-width="1.5" stroke-dasharray="5 4"/>`);
+  else p.push(`<rect x="${L - 8}" y="${dy - 8}" width="${dw + 16}" height="${dh + 8}" fill="var(--frame)"/>`);
+  if (s === 'o') p.push(`<rect x="${L}" y="${dy}" width="${dw}" height="${dh}" fill="var(--room)"/><polygon class="pleaf" points="${L},${dy} ${L + 40},${dy + 10} ${L + 40},${fy - 6} ${L},${fy}" fill="var(--door)"/><polygon class="pglow" points="${L + 6},${fy} ${R - 6},${fy} ${cx + 90},${H} ${cx - 90},${H}" fill="var(--light)" opacity=".22"/>`);
+  else if (s !== 'u') {
+    p.push(`<g class="pleaf"><rect x="${L}" y="${dy}" width="${dw}" height="${dh}" fill="var(--door)" stroke="var(--edge)" stroke-width="1.5"/><rect x="${R - 14}" y="${dy + 74}" width="6" height="20" rx="2" fill="#c9cfc9"/></g>`);
+    if (s === 'x' || s === 'g') p.push(`<rect x="${L - 10}" y="${dy + 44}" width="${dw + 20}" height="14" fill="var(--wood)" transform="rotate(-9 ${cx} ${dy + 51})"/><rect x="${L - 10}" y="${dy + 98}" width="${dw + 20}" height="14" fill="var(--wood)" transform="rotate(7 ${cx} ${dy + 105})"/>`);
+  }
+  if (no) p.push(`<rect x="${R + 14}" y="${dy + 24}" width="26" height="15" fill="none" stroke="var(--sub)"/><text x="${R + 27}" y="${dy + 35}" font-size="10" font-weight="700" fill="var(--sub)" text-anchor="middle" font-family="IBM Plex Sans KR,sans-serif">${no}</text>`);
+  const n = steps.length, top = fy + 16, bot = H - 20;
+  steps.forEach((f, i) => { const t = n > 1 ? i / (n - 1) : 1, s2 = 1 - .45 * t, side = i % 2 ? 1 : -1; p.push(footSvg(cx + side * 16 * s2, bot - (bot - top) * t, s2, side, f, i)); });
+  p.push('</svg>');
+  return { svg: p.join(''), topY: Math.round(top) };
+}
+// 장면 한 벌. no: 복도 호수, quote: AI가 한 말이 있나
+export function porch(site, d, q, today, no) {
+  const W = weekBars(site, q, d.p, today);
+  const ai = ((q.ai[d.p.key] || '') + (isStale(site, today) ? '-' : '')).slice(-12), rec = recRow(d.p, W.weeks, today);
+  const steps = porchSteps(ai.padStart(W.weeks.length, '-'), rec), T = porchTitle(steps, d.st.s);
+  const sc = sceneSvg(steps, d.st.s, no);
+  const name = `${no ? `${no}호 ` : ''}${d.p.name}`;
+  const o = d.st.s === 'o';
+  const until = d.st.deadline == null ? '' : d.st.left === 0 ? ', 오늘까지' : `, ${md(d.st.deadline)}까지`;
+  const acts = o ? `${d.p.url ? `<a class="b1" href="${esc(d.p.url)}" target="_blank" rel="noopener">들어가기${until}</a>` : ''}<button type="button" class="b2" data-share>이 장면 보내기</button>`
+    : `<button type="button" class="b2" data-share>이 장면 보내기</button>${q.quotes[d.key] ? '<button type="button" class="b2" data-said aria-expanded="false">AI가 한 말 보기</button>' : ''}`;
+  const label = `${name} 문 앞, 재 본 ${T.m}주. ${T.l1} ${T.l2}.`;
+  return `<section class="porch" data-k="${esc(d.key)}" data-n="${steps.length}" aria-label="${esc(name)} 문 앞"><div class="scene" role="img" aria-label="${esc(label)}">${sc.svg}<span class="lab" style="bottom:10px">${weekLabel(W.weeks[0])}</span><span class="lab" style="top:${sc.topY - 10}px">${weekLabel(W.weeks[W.weeks.length - 1])}</span></div><div class="txt"><p class="cap">${esc(name)} 문 앞, 재 본 ${T.m}주</p><h3 class="d">${esc(T.l1)}<br><u class="${T.open ? '' : 'dim'}">${esc(T.l2)}</u></h3><p class="why">발자국 하나가 한 주예요. 그 주 AI 답에 이 이름이 나왔으면 찍히고, 원서를 받은 주였으면 노랗게 빛나요.${T.nq ? ' 점선은 모집을 확인하지 못한 주예요.' : ''}</p><p class="key"><span><i class="ka"></i>AI가 권한 주</span><span><i class="ko"></i>원서도 받은 주</span><span><i class="kn"></i>안 권한 주</span></p><div class="pacts">${acts}</div><div class="saidbox"></div><p class="hint"><span>${TAP.pc}</span></p></div></section>`;
+}
 
 // 복도 안내판(정한모양.md 3차 2번). 순위표가 아니라 이 복도에 어느 문이 있는지 적은 판
 export function board(site, q, L, H) {
@@ -210,9 +253,9 @@ export function board(site, q, L, H) {
 export function homeBody(site, qi, today, day = false) {
   const q = site.questions[qi], L = doorsFor(site, q, today), H = headline(site, q, L);
   const runPad = '';
-  return `<div class="w">${head(site, day)}<nav class="q" aria-label="AI에게 물은 말">${site.questions.map((x, i) => `<a role="button" href="${esc(qHref(site, x))}" data-qi="${i}" aria-pressed="${i === qi}">${esc(x.chip)}</a>`).join('')}</nav><div id="back"></div><p class="kick">${KICK}</p><h1 class="d">${H.h1}</h1><p class="src">${H.src}</p>${H.empty ? `<div class="act" style="max-width:400px"><a class="b1" href="${esc(site.base)}">무료 질문의 문 보기</a></div>` : ''}</div>
+  return `<div class="w">${head(site, day)}<nav class="q" aria-label="AI에게 물은 말">${site.questions.map((x, i) => `<a role="button" href="${esc(qHref(site, x))}" data-qi="${i}" aria-pressed="${i === qi}">${esc(x.chip)}</a>`).join('')}</nav><div id="back"></div><h1 class="d">${H.h1}</h1>${H.empty ? '' : `<p class="line">${LINE}</p>`}${H.empty ? `<div class="act" style="max-width:400px"><a class="b1" href="${esc(site.base)}">무료 질문의 문 보기</a></div>` : ''}</div>
 <div class="hall"><div class="run"${runPad}>${L.map((d, i) => door(d, d.st.s === 'o' ? 'shut' : '', 101 + i)).join('')}</div></div>
-<div class="w" id="bandat">${staleBand(site, today)}</div>${L.length ? tapBand() : ''}${finding(site, q, L, today)}
+<div class="w" id="bandat">${staleBand(site, today)}</div>${L.length ? knockBtn(101, L[0].p.name) + '<div class="w"><div id="porch" aria-live="polite"></div></div>' : ''}${finding(site, q, L, today)}
 <div class="w two"><section class="card" id="card" aria-live="polite">${L[0] ? card(site, L[0], q, today) : ''}</section><div>${L.length ? board(site, q, L, H) : ''}
 <details ${H.n ? '' : 'open'} id="free"><summary>원서 없이 바로 듣는 곳 ${q.free.length}개</summary><p>${q.free.map(esc).join(', ') || '없어요'}</p><p class="ck">뽑지 않고 늘 들을 수 있어서 문으로 세지 않았어요.</p></details>
 <details><summary>문으로 세지 않은 이름 ${q.not.length}개</summary><p>${q.not.map(esc).join(', ') || '없어요'}</p><p class="ck">제도나 신청 사이트, 회사와 기관 이름, 해외에 살아야 들을 수 있는 과정이에요. 최근 4주 답에 한 번만 나온 이름도 세지 않았어요.</p></details></div></div><div class="w">${foot(site, today)}</div>`;
@@ -241,7 +284,7 @@ export function doorBody(site, key, qi, today, day = false) {
     alt += more.slice(0, 3 - opens.length).map(x => row(site, x, x.q, `이 질문에서는 AI가 안 불렀어요. ${esc(x.q.chip)} 질문에서 불렀어요.`)).join('');
   }
   const big = { ...d, st: d.st };
-  return `<div class="w pad">${head(site, day)}<div class="two"><div><div class="big">${door(big, o ? 'shut' : '')}</div><div id="bandat">${staleBand(site, today)}</div><section class="card" style="padding-bottom:0"><h1 class="d" style="margin:0;font-size:30px">${nm(p.name)}</h1><p class="st">${esc(d.t.st)}</p><p class="ck"><button type="button" class="lk" data-knock>문 두드려 보기</button></p><div class="slipbox"></div><p class="ck">${why(d, today, true)}</p><p class="ck">${esc(q.chip)} 질문 기준이에요.</p><p class="ck qs">${site.questions.filter(x => x.ai[key] && x !== q).map(x => `<a href="${esc(site.base)}door/${key}/?q=${x.key}" data-q="${x.key}">${esc(x.chip)}</a>`).join(' ')}</p></section><div class="fixed" id="bar"><div class="act">${act(d)}</div></div></div><div><section class="sec"><h2 class="d">${ttl}</h2>${wk}${told}${quote}</section>${past.length && d.st.s !== 'o' ? `<section class="sec"><h2 class="d">원서 받은 때</h2><ul>${past.map(x => `<li class="r p"><b>${esc(x.label)}</b><span class="s">${x.start ? `${md(x.start)} ~ ${md(x.end)}` : `${md(x.end)} 마감`}</span><small>${x.src ? gl('공식 쪽', x.src) : ''}</small></li>`).join('')}</ul></section>` : ''}<section class="sec" id="alt"><h2 class="d">${o ? '다른 열린 문' : '지금 열린 문'}</h2><ul>${alt || '<li class="r p"><b>지금 열린 걸 확인한 문이 없어요</b></li>'}</ul></section></div></div>${foot(site, today)}</div>`;
+  return `<div class="w pad">${head(site, day)}<div class="two"><div><div class="big">${door(big, o ? 'shut' : '')}</div><div id="bandat">${staleBand(site, today)}</div><section class="card" style="padding-bottom:0"><h1 class="d" style="margin:0;font-size:30px">${nm(p.name)}</h1><p class="st">${esc(d.t.st)}</p><p class="ck"><button type="button" class="lk" data-knock>문 두드려 보기</button></p><div id="porch" aria-live="polite"></div><p class="ck">${why(d, today, true)}</p><p class="ck">${esc(q.chip)} 질문 기준이에요.</p><p class="ck qs">${site.questions.filter(x => x.ai[key] && x !== q).map(x => `<a href="${esc(site.base)}door/${key}/?q=${x.key}" data-q="${x.key}">${esc(x.chip)}</a>`).join(' ')}</p></section><div class="fixed" id="bar"><div class="act">${act(d)}</div></div></div><div><section class="sec"><h2 class="d">${ttl}</h2>${wk}${told}${quote}</section>${past.length && d.st.s !== 'o' ? `<section class="sec"><h2 class="d">원서 받은 때</h2><ul>${past.map(x => `<li class="r p"><b>${esc(x.label)}</b><span class="s">${x.start ? `${md(x.start)} ~ ${md(x.end)}` : `${md(x.end)} 마감`}</span><small>${x.src ? gl('공식 쪽', x.src) : ''}</small></li>`).join('')}</ul></section>` : ''}<section class="sec" id="alt"><h2 class="d">${o ? '다른 열린 문' : '지금 열린 문'}</h2><ul>${alt || '<li class="r p"><b>지금 열린 걸 확인한 문이 없어요</b></li>'}</ul></section></div></div>${foot(site, today)}</div>`;
 }
 
 // 달력 파일. 화면은 그대로 두고 파일만 내려간다
@@ -259,8 +302,13 @@ export function ogBody(site, qi, key, today) {
   const q = site.questions[qi], L = doorsFor(site, q, today);
   let lines, list = L;
   if (key) {
-    const d = L.find(x => x.key === key), sl = ['x', 'c'].includes(d.st.s) && slip(site, d, q);
-    if (sl) return `<div style="width:1200px;height:630px;overflow:hidden;background:var(--wall);display:grid;grid-template-columns:420px 1fr;align-items:center"><div style="position:relative;height:630px;background:linear-gradient(var(--wall) 0 250px,var(--rail) 250px 256px,var(--dado) 256px 520px,var(--floor) 520px)"><div style="position:absolute;left:120px;top:170px;display:flex;transform:scale(1.75);transform-origin:0 0">${door(d)}</div></div><div style="padding-right:70px">${sl.html.replace('class="slip"', 'class="slip og"')}<p class="d" style="font-size:26px;margin-top:26px">거기 문 열었어요?</p></div></div>`;
+    const d = L.find(x => x.key === key);
+    if (['x', 'c', 'u'].includes(d.st.s)) { // 안 연 문, 닫힌 문, 확인 안 된 문: 문 앞 9주 장면(정한모양.md 4차 2번)
+      const W = weekBars(site, q, d.p, today), ai = ((q.ai[d.p.key] || '') + (isStale(site, today) ? '-' : '')).slice(-12);
+      const steps = porchSteps(ai.padStart(W.weeks.length, '-'), recRow(d.p, W.weeks, today)), T = porchTitle(steps, d.st.s);
+      const no = L.indexOf(d) + 101, sc = sceneSvg(steps, d.st.s, no);
+      return `<div style="width:1200px;height:630px;overflow:hidden;background:var(--wall);display:grid;grid-template-columns:480px 1fr;gap:56px;align-items:center"><div style="height:630px;position:relative">${sc.svg.replace('<svg ', '<svg style="position:absolute;inset:0;width:100%;height:100%" ').replace('slice', 'meet').replace(`viewBox="0 0 ${SCENE.W} ${SCENE.H}"`, `viewBox="40 0 ${SCENE.W - 80} ${SCENE.H}"`)}</div><div style="padding-right:64px"><p style="font-size:26px;color:var(--sub);margin-bottom:14px">${no}호 ${esc(d.p.name)} 문 앞, 재 본 ${T.m}주</p><h1 class="d" style="font-size:66px;line-height:1.18;margin:0"><span style="display:block;text-wrap:balance">${esc(T.l1)}</span><u style="text-decoration:none;box-shadow:inset 0 -14px 0 color-mix(in srgb,var(--light) ${T.open ? 100 : 55}%,transparent)">${esc(T.l2)}</u></h1><p class="d" style="font-size:26px;margin-top:30px">거기 문 열었어요?</p></div></div>`;
+    }
     list = [d, ...L.filter(x => x !== d)];
     const s = d.st.s, n = esc(d.p.name);
     lines = s === 'x' ? `${n}는<br>${d.st.year}년에 문을 안 열었어요` : s === 'o' ? `${n}, 지금 열려 있어요<br>${esc(d.t.r)}` : s === 'c' ? `${n}, 지금은 닫혔어요<br>${esc(d.t.st.replace(/^닫힘\. /, ''))}` : s === 'g' ? `${n}는<br>더는 안 뽑아요` : `${n}, 열렸을까요?<br>아직 확인하지 못했어요`;
