@@ -196,12 +196,12 @@ export const mentionSums = L => ({ all: L.reduce((s, d) => s + d.n, 0), open: L.
 
 // 문 앞 9주(정한모양.md 4차 2번). ai: 두 줄 칸 윗줄('1' 권함, '0', '-' 못 잼), rec: 아랫줄('o' 받음, '.' 안 받음, '?' 확인 못 함)
 export const porchSteps = (ai, rec) => [...ai].map((x, i) => ({ a: x === '1', o: rec[i] === 'o', nq: rec[i] === '?', miss: x === '-' }));
-// 제목 두 줄. 숫자는 모집을 확인한 주만 센다. s: 문 상태(u면 열렸는지 모름)
+// 제목 두 줄. 숫자는 모집을 확인한 주만 센다. s: 문 상태(u이거나 확인한 주가 하나도 없으면 열렸는지 모름)
 export function porchTitle(steps, s) {
   const M = steps.filter(x => !x.miss), m = M.length, nq = M.some(x => x.nq);
-  const k = M.filter(x => x.a).length;
-  if (s === 'u') return { l1: k === m ? `AI는 ${m}주 내내 이\u00a0문으로 보냈는데` : `AI는 ${m}주 중 ${k}주 이\u00a0문으로 보냈는데`, l2: '열렸는지는 확인하지 못했어요', open: 0, m, nq };
-  const C = M.filter(x => !x.nq), kc = C.filter(x => x.a).length, open = C.filter(x => x.o).length, both = C.filter(x => x.a && x.o).length;
+  const k = M.filter(x => x.a).length, C = M.filter(x => !x.nq);
+  if (s === 'u' || !C.length) return { l1: k === m ? `AI는 ${m}주 내내 이\u00a0문으로 보냈는데` : `AI는 ${m}주 중 ${k}주 이\u00a0문으로 보냈는데`, l2: '열렸는지는 확인하지 못했어요', open: 0, m, nq };
+  const kc = C.filter(x => x.a).length, open = C.filter(x => x.o).length, both = C.filter(x => x.a && x.o).length;
   if (!open) return { l1: kc === C.length ? `AI는 ${C.length}주 내내 이\u00a0문으로 보냈는데` : `AI가 ${C.length}주 중 ${kc}주 이\u00a0문으로 보냈는데`, l2: '문은 한 번도 안 열렸어요', open, m, nq };
   if (!kc) return { l1: 'AI가 이\u00a0문으로 보낸 주는 없었는데', l2: `문은 ${open}주 열려 있었어요`, open, m, nq };
   return { l1: both === kc ? `AI가 보낸 ${kc}주는 모두` : `AI가 보낸 ${kc}주 중 ${both}주는`, l2: '문이 열려 있었어요', open, m, nq };

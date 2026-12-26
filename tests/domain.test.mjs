@@ -200,3 +200,11 @@ test('A14 확인 안 된 문은 열렸는지 모른다', () => {
   const t = porchTitle(porchSteps('1101', '????'), 'u');
   assert.deepEqual([t.l1, t.l2], ['AI는 4주 중 3주 이\u00a0문으로 보냈는데', '열렸는지는 확인하지 못했어요']);
 });
+test('A14 닫힌 문도 모집을 확인한 주가 0이면 열렸는지 모른다', () => {
+  for (const st of ['c', 'x', 'o', 'g']) {
+    const t = porchTitle(porchSteps('111111111', '?????????'), st); // 우아한테크코스 실제 값은 c
+    assert.deepEqual(t, { l1: 'AI는 9주 내내 이\u00a0문으로 보냈는데', l2: '열렸는지는 확인하지 못했어요', open: 0, m: 9, nq: true });
+  }
+  assert.equal(porchTitle(porchSteps('11-1', '??.?'), 'c').l1, 'AI는 3주 내내 이\u00a0문으로 보냈는데'); // 확인한 한 주를 젠랭크가 못 잼
+  assert.equal(porchTitle(porchSteps('1111', '???.'), 'c').l2, '문은 한 번도 안 열렸어요'); // 한 주라도 확인했으면 그대로
+});
