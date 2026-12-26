@@ -15,7 +15,7 @@ const FORCE = new URLSearchParams(location.search).get('state'); // 안내 화�
 // 기다리기: 기기에만 둔다. {key: {day, s}}
 const store = (k, v) => { try { if (v === undefined) return JSON.parse(localStorage.getItem(k) || 'null'); localStorage.setItem(k, JSON.stringify(v)); } catch (e) { } };
 const waits = () => store('wait') || {};
-let backKeys = null, seenWeek = null; // 이번에 열 때 띠에 올린 문, 지난번 본 마지막 주
+let backKeys = null, seenWeek = null, refitKb = null; // 이번에 열 때 띠에 올린 문, 지난번 본 마지막 주
 function syncWait() {
   const W = waits();
   document.querySelectorAll('[data-w]').forEach(b => { const on = !!W[b.dataset.w]; b.setAttribute('aria-pressed', String(on)); b.textContent = on ? '기다리는 중' : b.dataset.l || '기다리기'; });
@@ -35,6 +35,7 @@ function toggleWait(b, d) {
   if (on) W[d.key] = { day: today, s: d.st.s }; else delete W[d.key];
   store('wait', W);
   syncWait(); // 같은 문의 단추가 어디 있든 함께 바뀐다
+  refitKb?.();
   drawBack();
 }
 
@@ -356,9 +357,9 @@ function home(qi, { render = false, push = false } = {}) {
     c.querySelector('[data-knock]')?.addEventListener('click', () => knockAt(i));
     // 두드리기 단추는 밑줄 그은 문을 따라간다. 다른 문 장면이 떠 있으면 접는다
     const kb = document.querySelector('[data-kb]');
-    if (kb) { kb.setAttribute('aria-label', `${101 + i}호 ${L[i].p.name} 문 두드리기`); fitKb(kb, i); }
-    const kw = document.querySelector('.kbw [data-w]');
+    const kw = document.querySelector('.kbw [data-w]'); // 옆 단추를 먼저 정해야 두드리기 글 폭을 맞게 잰다
     if (kw) { kw.dataset.w = L[i].key; kw.hidden = !waitable(L[i]); kw.onclick = () => toggleWait(kw, L[i]); syncWait(); }
+    if (kb) { kb.setAttribute('aria-label', `${101 + i}호 ${L[i].p.name} 문 두드리기`); fitKb(kb, i); }
     const pk = document.querySelector('#porch .porch');
     if (pk && pk.dataset.k !== L[i].key) closePorch();
     if (far !== 0) {
@@ -380,7 +381,7 @@ function home(qi, { render = false, push = false } = {}) {
   if (kb) {
     kb.onclick = () => { if (!site || failed) return; knockNow?.(); };
     const refit = () => { const i = N.findIndex(e => e.classList.contains('sel')); if (i >= 0 && kb.isConnected) fitKb(kb, i); };
-    document.fonts?.ready.then(refit); onresize = refit; // 글꼴이 늦게 오거나 폭이 바뀌면 다시 잰다
+    document.fonts?.ready.then(refit); onresize = refit; refitKb = refit; // 글꼴이 늦게 오거나 폭이 바뀌거나 옆 단추 글이 바뀌면 다시 잰다
   }
   // 두 번 누르기(SPEC A16): 같은 문일 때만 두드린다. 그 시간 안에는 복도를 굴리지 않아 두 번째 누르기도 같은 문에 닿는다
   const again = pressTwice();
