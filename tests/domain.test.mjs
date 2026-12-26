@@ -143,43 +143,6 @@ test('숫자 한 줄: 문 이름이 나온 수와 지금 원서 받는 문의 �
   assert.deepEqual(mentionSums([...L2, u]), { all: 36, open: 2 });
 });
 
-// 폰 첫 화면 두 줄 칸 자리(12/26 정한자리.md): 회색 줄은 첫 문장만, told는 두 줄 칸 바로 아래 새 줄
-import { finding, doorsFor } from '../src/view.mjs';
-test('찾은 것: told 문장은 두 줄 칸 아래 ck2로', { skip: !fs.existsSync(new URL('../site/data/site.json', import.meta.url)) }, () => {
-  const site = JSON.parse(fs.readFileSync(new URL('../site/data/site.json', import.meta.url), 'utf8'));
-  let withTold = 0;
-  for (const q of site.questions) {
-    const h = finding(site, q, doorsFor(site, q, site.built), site.built);
-    if (!h.includes('class="wk"')) continue;
-    assert.match(h, /<p class="ck">최근 4주 답 \d+개 중 \d+개에 나왔어요\.(<span class="tl"> [^<]+<\/span>)?<\/p>/);
-    const i = h.indexOf('ck2');
-    if (i < 0) continue;
-    withTold++;
-    assert.equal(h.match(/class="tl"> ([^<]+)</)[1], h.match(/class="ck ck2">([^<]+)</)[1], 'PC 줄과 폰 줄은 같은 문장');
-    assert.ok(h.indexOf('class="wk"') < i && i < h.indexOf('class="sum"'), '두 줄 칸과 합계 줄 사이');
-    assert.doesNotMatch(h, /<p class="ck ck2">\s*<\/p>/);
-  }
-  assert.ok(withTold >= 1, 'told 있는 질문이 하나는 있어야 시험이 의미 있음');
-});
-
-// 질문 여덟 개 폰 제목(12/26 질문8개-0130/정한자리.md): 첫 줄이 350px 넘는 문만 폰 긴 꼴을 같이 만든다
-test('찾은 것: 긴 이름 문은 폰 긴 꼴(tph)과 PC 꼴(tpc)을 같이, 짧은 문은 지금 꼴 하나', { skip: !fs.existsSync(new URL('../site/data/site.json', import.meta.url)) }, () => {
-  const site = JSON.parse(fs.readFileSync(new URL('../site/data/site.json', import.meta.url), 'utf8'));
-  let long = 0;
-  for (const q of site.questions) {
-    const h = finding(site, q, doorsFor(site, q, site.built), site.built);
-    const t = h.match(/<h2 class="d">(.*?)<\/h2>/);
-    if (!t) continue;
-    if (!t[1].includes('tph')) { assert.doesNotMatch(t[1], /tpc/); continue; }
-    long++;
-    const pc = t[1].match(/<span class="tpc">(.*?)<\/span>/)[1], ph = t[1].match(/<span class="tph">(.*?)<\/span>/)[1];
-    assert.match(pc, /^.+, (\d+주 내내|재 본 \d+주 중 \d+주) 권했는데<br>원서 받은 날은 \d+일$/);
-    assert.match(ph, /^.+,<br>(매주|\d+주) 권했는데 원서 받은 날은 \d+일$/);
-    assert.equal(pc.split(',')[0], ph.split(',')[0], '이름은 같다');
-  }
-  assert.ok(long >= 1, '긴 꼴 질문이 하나는 있어야 시험이 의미 있음');
-});
-
 // 4차: 문 앞 9주(SPEC A13, A14)
 import { porchSteps, porchTitle } from '../src/domain.mjs';
 test('A13 발자국은 두 줄 칸과 같은 값이고 못 잰 주는 가로줄', () => {

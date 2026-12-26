@@ -191,6 +191,73 @@ export function pickFinding(L, ai, weeks, today) {
   return two ? { ...two, rule: 2 } : null;
 }
 
+// ---- 5차(정한모양.md 5차): 복도 9주 돌림 ----
+// 답을 받은 한국 날짜. measured_at은 UTC라 9시간을 더한다(12월 19일 15시 UTC 답은 12월 20일 답)
+export const answerDay = (r, week) => r.measured_at ? todayKST(Date.parse(r.measured_at)) : week;
+// 그날 원서를 받았나(모집 기간을 다 확인한 문만 뜻이 있다)
+export const openOn = (p, day) => (p.periods || []).some(x => startOf(x, p) && startOf(x, p) <= day && day <= x.end);
+export const sure = p => !!(p && p.kind === 'door' && p.complete);
+
+// 주마다 AI가 가리킨 문. weeks: [{week, responses}] 오래된 것부터.
+// 돌려주는 것: 주마다 {week, miss, k, o, d: {문 키: [답 수, 그날 열림 수]}}. k와 o는 모집 기간을 다 확인한 문만 센다
+export function pointWeeks(weeks, idx) {
+  return weeks.map(w => {
+    const rs = w.responses.filter(counted);
+    const row = { week: w.week, miss: !rs.length, k: 0, o: 0, d: {} };
+    for (const r of rs) {
+      const day = answerDay(r, w.week);
+      for (const [k, v] of programsIn(r, idx)) {
+        if (v.p.kind !== 'door') continue;
+        const c = row.d[k] || (row.d[k] = [0, 0]);
+        const o = sure(v.p) && openOn(v.p, day) ? 1 : 0;
+        c[0]++; c[1] += o;
+        if (sure(v.p)) { row.k++; row.o += o; }
+      }
+    }
+    return row;
+  });
+}
+// 주들을 더한다(돌리는 중 쌓인 값, 9주 합). n: 잰 주 수
+export const sumWeeks = ws => ws.reduce((a, w) => ({ k: a.k + w.k, o: a.o + w.o, n: a.n + (w.miss ? 0 : 1) }), { k: 0, o: 0, n: 0 });
+
+// 원서 날짜나 달을 말했나(README 어떻게 셌나, 20편 읽어 맞춤)
+export const DATE_SAID = /(\d{1,2})월\s*(\d{1,2})일|(\d{1,2})월\s*(초|중순|중|말|경)?\s*(에)?\s*(모집|접수|마감|선발|지원|시작|개강|오픈)/;
+// 인용 링크 글은 답이 한 말이 아니라 뺀다: [제목](주소)
+const plainText = t => String(t || '').replace(/\[(?:[^[\]]|\[[^\]]*\])*\]\([^)]*\)/g, '').replace(/\*\*|__|`|#+ |\*/g, '').replace(/\[(\d+)\]/g, '');
+// 「10월 24일 현재」「11월 28일 기준」은 언제 내는지가 아니라 답을 쓴 날이라 세지 않는다(README 어떻게 셌나, 20편 읽음)
+const said = s => [...s.matchAll(new RegExp(DATE_SAID.source, 'g'))].some(m => !/^\s*(기준|현재)/.test(s.slice(m.index + m[0].length, m.index + m[0].length + 8)));
+export const saysDate = t => said(plainText(t));
+// 날짜를 말한 문장 하나
+export function dateSentence(t) {
+  const parts = plainText(t).split(/(?<=[.!?。])\s+|\n+/).map(s => s.replace(/^\s*(?:[-•]|\d{1,2}[.)])\s+/, '').trim()).filter(Boolean);
+  const hit = parts.find(said);
+  return hit ? (hit.length > 180 ? hit.slice(0, 178) + '…' : hit) : null;
+}
+// 문 이름이 나온 답과 그중 날짜를 말한 답
+export function dateAnswers(weeks, idx) {
+  const out = { ans: 0, said: [] };
+  for (const w of weeks) for (const r of w.responses.filter(counted)) {
+    if (![...programsIn(r, idx).values()].some(v => v.p.kind === 'door')) continue;
+    out.ans++;
+    if (saysDate(r.response_text)) out.said.push({ week: w.week, model: r.model_id, text: dateSentence(r.response_text) });
+  }
+  return out;
+}
+
+// 복도 첫 자리(정한모양.md 5차 ① 복도 첫 자리). closed: 복도 순서대로 문마다 닫힌 날 발자국 수, k: 한 화면에 드는 문 수.
+// 이어진 k개 묶음 중 합이 가장 큰 묶음의 첫 문 번호(같으면 왼쪽)
+export function bestRun(closed, k) {
+  k = Math.max(1, Math.min(k, closed.length));
+  let best = -1, bi = 0;
+  for (let i = 0; i + k <= closed.length; i++) {
+    const s = closed.slice(i, i + k).reduce((a, b) => a + b, 0);
+    if (s > best) { best = s; bi = i; }
+  }
+  return bi;
+}
+// 한 화면에 다 들어가는 문 수: 내림((복도 폭 - 40 + 문 사이 26) / 130)
+export const fitDoors = (width, door = 104, gap = 26, pad = 20) => Math.max(1, Math.floor((width - 2 * pad + gap) / (door + gap)));
+
 // 이 질문 답에 문 이름이 나온 수와, 그중 지금 원서 받는 문의 수
 export const mentionSums = L => ({ all: L.reduce((s, d) => s + d.n, 0), open: L.filter(d => d.st.s === 'o').reduce((s, d) => s + d.n, 0) });
 

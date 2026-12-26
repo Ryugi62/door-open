@@ -2,8 +2,8 @@
 // 쓰는 법: RAW=data/raw node scripts/build.mjs  (TODAY=2026-12-25 로 날짜를 고정할 수 있다)
 import fs from 'node:fs';
 import path from 'node:path';
-import { nameIndex, recentCounts, sortDoorsOut, aiRow, programsIn, counted, quoteSentence, oldYear, todayKST, labelOf } from '../src/domain.mjs';
-import { homeBody, doorBody, doorsFor, headline, esc, ogBody, notFoundBody, KICK } from '../src/view.mjs';
+import { nameIndex, recentCounts, sortDoorsOut, aiRow, programsIn, counted, quoteSentence, oldYear, todayKST, labelOf, pointWeeks, sumWeeks, dateAnswers, sure } from '../src/domain.mjs';
+import { homeBody, doorBody, doorsFor, headline, esc, ogBody, notFoundBody, KICK, hitsText, countText, railData, hallWeek } from '../src/view.mjs';
 
 const ROOT = path.resolve(path.dirname(new URL(import.meta.url).pathname), '..');
 const RAW = path.resolve(process.env.RAW || path.join(ROOT, 'data/raw'));
@@ -33,7 +33,7 @@ const qmeta = readJSON(path.join(RAW, 'questions.json')).questions;
 if (!weeks.length) throw new Error('받은 주가 없어요: ' + RAW);
 
 const MODEL_KO = { 'Naver AI Tab': '네이버 AI탭', 'Naver AI Briefing': '네이버 AI 브리핑', 'Google AI Overviews': '구글 AI 개요' };
-const site = { base: BASE, repo: REPO, weeks, built: today, questions: [], programs: {} };
+const site = { base: BASE, repo: REPO, weeks, built: today, questions: [], programs: {}, sure: programs.filter(sure).length, all8: { k: 0, o: 0 } };
 const unclassified = new Map(), later = [];
 
 for (const [key, slug, chip, phrase] of CHIPS) {
@@ -49,6 +49,12 @@ for (const [key, slug, chip, phrase] of CHIPS) {
   const out = sortDoorsOut(c);
   const q = { key, slug, chip, phrase, text: meta.text, answers: c.answers, counts: {}, ai: {}, quotes: {}, doors: [], free: out.free.map(x => labelOf(x.p)), not: out.not.map(x => labelOf(x.p)) };
   for (const [k, n] of c.counts) q.counts[k] = n;
+  // 5차: 주마다 AI가 가리킨 문과 그날 열림(정한모양.md 5차 셈), 원서 날짜를 말한 답. 최근 12주
+  const ws12 = ws.slice(-12);
+  q.pw = pointWeeks(ws12, idx);
+  const s9 = sumWeeks(q.pw); site.all8.k += s9.k; site.all8.o += s9.o;
+  const da = dateAnswers(ws12, idx);
+  q.da = { ans: da.ans, said: da.said.map(x => { const m = ws12.find(w => w.week === x.week).models.find(m => m.model_id === x.model); return { ...x, model: MODEL_KO[m?.name] || m?.name || x.model }; }) };
   const fill = (k, it, p) => { // 주마다 권했나와 답 한 문장
     q.counts[k] = it.n;
     q.ai[k] = aiRow(ws, it.key, idx);
@@ -95,7 +101,7 @@ const page = ({ rel, title, desc, og, body, view }) => `<!doctype html><html lan
 <title>${esc(title)}</title><meta name="description" content="${esc(desc)}"><link rel="canonical" href="${ORIGIN}${BASE}${rel}">
 <meta property="og:type" content="website"><meta property="og:title" content="${esc(title)}"><meta property="og:description" content="${esc(desc)}"><meta property="og:url" content="${ORIGIN}${BASE}${rel}"><meta property="og:image" content="${ORIGIN}${BASE}og/${og}.png"><meta property="og:image:width" content="1200"><meta property="og:image:height" content="630"><meta name="twitter:card" content="summary_large_image">
 <meta name="theme-color" content="#0a0b0a"><link rel="icon" href="${BASE}favicon.svg"><link rel="preload" href="${BASE}data/site.json" as="fetch" crossorigin fetchpriority="high">${['app', 'view', 'domain', 'knock'].map(m => `<link rel="modulepreload" href="${BASE}app/${m}.mjs" fetchpriority="high">`).join('')}<link rel="stylesheet" href="${BASE}fonts/fonts.css"><link rel="stylesheet" href="${BASE}style.css">
-<script>try{if(localStorage.getItem('light')==='day')document.documentElement.dataset.t='day'}catch(e){}</script>
+<script>try{if(localStorage.getItem('light')==='day')document.documentElement.dataset.t='day'}catch(e){}try{if(localStorage.getItem('seenWeek')!=='"${weeks[weeks.length - 1]}"'&&!matchMedia('(prefers-reduced-motion:reduce)').matches&&!/[?&]state=/.test(location.search)){document.documentElement.dataset.run=1;setTimeout(function(){delete document.documentElement.dataset.run},2500)}}catch(e){}</script>
 </head><body data-view="${esc(view)}" data-week="${weeks[weeks.length - 1]}">${body}<script type="module" src="${BASE}app/app.mjs"></script></body></html>`;
 
 const plain = s => s.replace(/<br>/g, ' ').replace(/<[^>]+>/g, '');
@@ -104,7 +110,8 @@ site.questions.forEach((q, qi) => {
   const L = doorsFor(site, q, today), H = headline(site, q, L);
   const rel = q.key === 'free' ? '' : `q/${q.key}/`;
   const title = q.key === 'free' ? `거기 문 열었어요? AI가 권한 부트캠프, 지금 열린 문` : `${q.chip} 부트캠프, AI가 권한 문 중 지금 열린 문 | 거기 문 열었어요?`;
-  const desc = `${q.key === 'free' ? KICK + ' ' : ''}${plain(H.h1)}. AI에게 ${q.text} 하고 물었을 때 나온 과정마다 지금 원서를 받는지 공식 쪽에서 확인했어요. 출처: GenRank.com`;
+  const HW = L.length && hallWeek(site, q, L, today), ct = HW && countText(railData(site, HW));
+  const desc = `${ct ? `${ct.l1.replace(/^(\d+주 동안) /, '$1 ')} 중 ${ct.l2.replace(/^(\d+)번은 /, '$1번은 ')}. ` : ''}${q.key === 'free' ? KICK + ' ' : ''}${plain(H.h1)}. AI에게 ${q.text} 하고 물었을 때 나온 과정마다 지금 원서를 받는지 공식 쪽에서 확인했어요. 출처: GenRank.com`;
   w(rel + 'index.html', page({ rel, title, desc, og: 'q-' + q.key, body: homeBody(site, qi, today), view: `home:${qi}` }));
   pages.push({ rel, og: 'q-' + q.key, kind: 'q', qi });
 });
@@ -113,7 +120,7 @@ for (const k in site.programs) {
   const q = site.questions[qi], d = doorsFor(site, q, today).find(x => x.key === k);
   const rel = `door/${k}/`;
   const title = `${p.name}, 지금 원서 받나요? ${d.t.st} | 거기 문 열었어요?`;
-  const desc = `${p.name}: ${d.t.st}. 최근 4주 AI 답 ${q.answers}개 중 ${d.n}개에 이 이름이 나왔어요(${q.chip} 질문). 출처: GenRank.com`;
+  const desc = `${p.name}: ${d.t.st}. ${hitsText(q, d).replace(/\.$/, '')}(${q.chip} 질문). 출처: GenRank.com`;
   w(rel + 'index.html', page({ rel, title, desc, og: 'door-' + k, body: doorBody(site, k, qi, today), view: `door:${k}:${qi}` }));
   pages.push({ rel, og: 'door-' + k, kind: 'door', key: k, qi });
 }
@@ -125,5 +132,7 @@ for (const pg of pages) w(`og/src/${pg.og}.html`, `<!doctype html><html lang="ko
 fs.writeFileSync(path.join(OUT, '.nojekyll'), '');
 
 console.log(`만듦 ${today}: 질문 ${site.questions.length}, 문 쪽 ${Object.keys(site.programs).length}, 주 ${weeks[0]}~${weeks[weeks.length - 1]}`);
+console.log(`5차 셈: 여덟 질문 합 가리킴 ${site.all8.k}, 그날 열림 ${site.all8.o}, 닫힌 날 ${site.all8.k - site.all8.o}, 모집 기간을 다 확인한 문 ${site.sure}곳`);
+for (const q of site.questions) console.log(` ${q.chip}: 9주 가리킴 ${sumWeeks(q.pw).k}/열림 ${sumWeeks(q.pw).o}, 문 이름 나온 답 ${q.da.ans}, 날짜 말한 답 ${q.da.said.length}`);
 for (const q of site.questions) console.log(` ${q.chip}: 답 ${q.answers}, 문 ${q.doors.length}, 바로 듣는 곳 ${q.free.length}, 안 센 이름 ${q.not.length}, 열린 문 ${doorsFor(site, q, today).filter(d => d.st.s === 'o').length}`);
 if (unclassified.size) console.log('표에 없는 이름(확인 안 된 문으로 셈):', [...unclassified].map(([n, k]) => `${n}(${k})`).join(', '));

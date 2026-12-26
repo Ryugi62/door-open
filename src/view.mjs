@@ -1,5 +1,5 @@
 // 화면 글과 HTML. 만들기(정적 쪽)와 브라우저(누른 뒤)가 같은 함수를 쓴다. 모양은 정한모양.md를 따른다.
-import { doorStatus, orderDoors, recRow, daysOpen, reminderDay, openCourses, checkedAgo, oldYear, d2n, addDays, pickFinding, mentionSums, porchSteps, porchTitle } from './domain.mjs';
+import { doorStatus, orderDoors, recRow, daysOpen, reminderDay, openCourses, checkedAgo, oldYear, d2n, addDays, pickFinding, porchSteps, porchTitle, sumWeeks, sure, bestRun } from './domain.mjs';
 
 // 여는 순간(정한모양.md 2차 1번). 첫 화면, README 첫 문단, 첫 화면 설명 첫 문장이 같은 글을 쓴다
 export const KICK = '퇴사하고 부트캠프를 찾다 AI 답을 받은 밤, 원서 쓰기 전에 열어 보는 곳이에요.';
@@ -50,15 +50,95 @@ export const doorHref = (site, d, q) => `${site.base}door/${d.key}/${q && q.key 
 export const qHref = (site, q) => q.key === 'free' ? site.base : `${site.base}q/${q.key}/`;
 
 const cls = { o: 'open', c: '', x: 'off', g: 'off', u: 'unk' };
-export function door(d, extra = '', no = '') {
+// wk: 복도 9주(hallWeek)가 주는 이 문의 주별 값. 있으면 문 아래 바닥에 끝 그림 발자국을 찍고, 주마다 값을 data-에 싣는다
+export function door(d, extra = '', no = '', wk = null) {
   const s = d.st.s, t = d.t, name = esc(d.p.name);
   const note = s === 'u' ? '<span class="note">확인<br>안 됨</span>' : `<span class="note"><b class="d">${esc(t.big)}</b>${esc(t.sm)}</span>`;
-  return `<button type="button" class="door ${cls[s]} ${extra}" data-k="${esc(d.key)}" aria-label="${no ? `${no}호 ` : ''}${name}, ${esc(t.r)}"><span class="pl">${nm(d.p.name)}</span>${no ? `<span class="no" aria-hidden="true">${no}</span>` : ''}<span class="fr"></span>${s === 'o' ? `<span class="in"><b class="d">${esc(t.big)}</b>${esc(t.sm)}</span>` : ''}<span class="leaf">${note}</span>${s === 'x' || s === 'g' ? '<span class="bd"></span><span class="bd b"></span>' : ''}</button>`;
+  const data = wk ? ` data-r="${wk.r}" data-f="${wk.f}"${wk.sure ? ' data-s="1"' : ''}${wk.x ? ` data-x="${esc(wk.x)}"` : ''}` : '';
+  const fp = wk ? `<span class="fps" aria-hidden="true">${feet(wk.last, wk.sure, wk.x)}</span>` : '';
+  return `<button type="button" class="door ${cls[s]} ${extra}" data-k="${esc(d.key)}"${data} aria-label="${no ? `${no}호 ` : ''}${name}, ${esc(t.r)}"><span class="pl">${nm(d.p.name)}</span>${no ? `<span class="no" aria-hidden="true">${no}</span>` : ''}<span class="fr"></span>${s === 'o' ? `<span class="in"><b class="d">${esc(t.big)}</b>${esc(t.sm)}</span>` : ''}<span class="leaf">${note}</span>${s === 'x' || s === 'g' ? '<span class="bd"></span><span class="bd b"></span>' : ''}${fp}</button>`;
 }
+
+// ---- 5차(정한모양.md 5차): 복도 9주 돌림 ----
+// 한 문 한 주의 발자국. c: [답 수, 그날 열림 수], ok: 모집 기간을 다 확인한 문, x: 끝 그림에서 그 주 뒤에 닫힌 날 글
+export function feet(c, ok, x = '') {
+  const [n, o] = c || [0, 0];
+  if (!n) return '';
+  const show = n > 6 ? 6 : n, f = [];
+  for (let i = 0; i < show; i++) f.push(!ok ? '<i class="f fq"></i>' : i < o ? '<i class="f o"></i>' : '<i class="f"></i>');
+  return `<span class="fg">${f.join('')}</span>${n > 6 ? `<small>+${n - show}</small>` : ''}${x && ok && o ? `<small>${esc(x)}</small>` : ''}`;
+}
+// 복도 9주 값. 최근 12주까지. 돌려주는 것: 주 목록, 합, 문마다 data-에 실을 값
+export function hallWeek(site, q, L, today) {
+  const W = (q.pw || []).slice(-12), weeks = W.map(w => w.week);
+  if (!W.length) return null;
+  const lastW = W[W.length - 1];
+  const doors = {};
+  for (const d of L) {
+    const r = recRow(d.p, weeks, today), ok = sure(d.p);
+    const f = W.map(w => (w.d[d.key] || [0, 0]).join(',')).join(';');
+    const last = lastW.d[d.key] || [0, 0];
+    // 끝 그림: 그 주에 열려 있다 오늘은 닫힌 문은 닫힌 날을 단다(programs.yml periods 끝날)
+    let x = '';
+    if (ok && last[1] && d.st.s !== 'o') {
+      const end = (d.p.periods || []).map(p => p.end).filter(e => e >= lastW.week && e < today).sort().pop();
+      if (end) x = `${md(end)} 닫힘`;
+    }
+    const closed = W.reduce((a, w) => a + (ok && w.d[d.key] ? w.d[d.key][0] - w.d[d.key][1] : 0), 0);
+    doors[d.key] = { r, f, sure: ok, last, x, closed };
+  }
+  return { W, weeks, sum: sumWeeks(W), doors };
+}
+// 복도 첫 자리: 한 화면에 드는 k개 묶음 중 닫힌 날 발자국이 가장 많은 묶음의 첫 문
+export const hallStart = (H, L, k) => bestRun(L.map(d => H.doors[d.key].closed), k);
+
+// 숫자 두 줄. i: 고른 주(null이면 다 돈 뒤), upto: 돌리는 중 쌓인 주(그 주까지)
+export function countText(P, i = null, upto = null) {
+  const W = P.w, sm1 = `원서 기간을 다 확인한 문 ${P.s}곳만 셌어요.`;
+  if (i != null) {
+    const [week, miss, k, o] = W[i], wl = weekLabel(week);
+    if (miss) return { l1: wl, l2: '이 주는 GenRank.com이 재지 못했어요', sm: sm1 };
+    if (!k) return { l1: wl, l2: '이 주 AI가 가리킨 문 가운데 원서 기간을 확인한 문이 없어요', sm: sm1 };
+    return { l1: `${wl}, AI가 가리킨 문 ${k}번`, l2: k - o ? `${k - o}번은 닫힌 문이었어요` : '모두 원서 받는 문이었어요', sm: `${sm1} 발자국 하나가 AI 답 한 편이에요.` };
+  }
+  const part = W.slice(0, upto == null ? W.length : upto + 1);
+  const k = part.reduce((a, w) => a + w[2], 0), o = part.reduce((a, w) => a + w[3], 0), n = part.filter(w => !w[1]).length;
+  const all = `${sm1} 여덟 질문을 다 합치면 ${P.k8}번 중 ${P.k8 - P.o8}번.`;
+  if (!k) return { l1: `${n}주 동안`, l2: 'AI가 원서 기간을 확인한 문을 가리킨 적이 없어요', sm: all, link: true };
+  return { l1: `${n}주 동안 AI가 가리킨 문 ${k}번`, l2: k - o ? `${k - o}번은 원서를 안 받는 날이었어요` : '모두 원서 받는 날이었어요', sm: all, link: true };
+}
+export const countHtml = (P, repo, i = null, upto = null) => {
+  const t = countText(P, i, upto);
+  return `<h2 class="d"><span>${esc(t.l1)}</span> <u>${esc(t.l2)}</u></h2><p class="ck">${esc(t.sm)}${t.link ? ` <a href="${esc(repo)}#어떻게-셌나" target="_blank" rel="noopener">어떻게 셌나</a>` : ''}</p>`;
+};
+// 주 줄 위 글. 폭 360 아래는 짧은 글(.sh)
+export function railText(P, i) {
+  const W = P.w, first = W[0][0], lastI = W.length - 1;
+  const nextL = weekLabel(addDays(W[lastI][0], 7));
+  if (i == null || i === lastI) return `<span class="a"><span class="lg">${weekLabel(first)}</span><span class="sh">${md(first)}</span></span><span class="b"><b>${weekLabel(W[lastI][0])}</b><span class="lg">, 다음 주는 일요일에 찍혀요</span><span class="sh">, 다음은 일요일</span></span>`;
+  return `<span class="a"><b>${weekLabel(W[i][0])}</b></span><span class="b"><span class="lg">${nextL}는 일요일에 찍혀요</span><span class="sh">다음은 일요일</span></span>`;
+}
+export const railValue = (P, i) => { const [week, miss, k, o] = P.w[i]; return miss ? `${weekLabel(week)}, 재지 못한 주` : `${weekLabel(week)}, AI가 ${k}번 가리킴, ${k - o}번 닫힌 문`; };
+export function railHtml(P, repo) {
+  const W = P.w, last = W.length - 1;
+  const dots = W.map((w, i) => `<i class="dt${w[1] ? ' ms' : ''}${i === last ? ' on' : ''}"></i>`).join('') + '<i class="dt nx"></i>';
+  return `<div class="w wkw"><div class="wkr" data-p="${esc(JSON.stringify(P))}"><p class="wkl">${railText(P, null)}</p><div class="rail" role="slider" tabindex="0" aria-label="측정 주" aria-valuemin="0" aria-valuemax="${last}" aria-valuenow="${last}" aria-valuetext="${esc(railValue(P, last))}" style="--n:${W.length + 1}">${dots}</div></div><div class="cnt" aria-live="polite">${countHtml(P, repo)}</div></div>`;
+}
+// 화면에 실을 주 값: [주, 못 잼, 가리킴, 그날 열림]
+export const railData = (site, H) => ({ w: H.W.map(w => [w.week, w.miss ? 1 : 0, w.k, w.o]), s: site.sure, k8: site.all8.k, o8: site.all8.o, r: site.repo });
+// 이 질문에서 이 문을 9주 동안 가리킨 번수와 그날 열림 번수
+export const hitsOf = (q, key) => (q.pw || []).slice(-12).reduce((a, w) => { const c = w.d[key]; return c ? [a[0] + c[0], a[1] + c[1]] : a; }, [0, 0]);
+export function hitsText(q, d) {
+  const W = (q.pw || []).slice(-12), n = W.filter(w => !w.miss).length, [k, o] = hitsOf(q, d.key);
+  if (!k) return `${n}주 동안 이 질문에서 AI가 이 문을 가리킨 적은 없어요.`;
+  return sure(d.p) ? `${n}주 동안 AI가 이 문을 가리킨 ${k}번 중 원서 받던 날 ${o}번이에요.` : `${n}주 동안 AI가 이 문을 ${k}번 가리켰어요. 원서 기간은 확인하지 못했어요.`;
+}
+// 받침이 있으면 은, 없으면 는
+const eun = s => { const c = s.trim().slice(-1).charCodeAt(0); return c >= 0xac00 && c <= 0xd7a3 ? ((c - 0xac00) % 28 ? '은' : '는') : /[0-9LMNRlmnr]$/.test(s) ? '은' : '는'; };
 
 export function row(site, d, q, extraNote = '') {
   const grLink = d.p.entity ? grE(d.p.entity) : grQ(q.slug);
-  return `<li class="r"><i class="k ${d.st.s === 'g' ? 'x' : d.st.s}"></i><a class="go" href="${esc(doorHref(site, d, q))}">${nm(d.p.name)}</a><span class="s">${esc(d.t.r)}</span><small>${extraNote || `최근 4주 답 ${q.answers}개 중 ${d.n}개.`} ${gl('GenRank.com에서 보기', grLink)}</small></li>`;
+  return `<li class="r"><i class="k ${d.st.s === 'g' ? 'x' : d.st.s}"></i><a class="go" href="${esc(doorHref(site, d, q))}">${nm(d.p.name)}</a><span class="s">${esc(d.t.r)}</span><small>${extraNote || esc(hitsText(q, d))} ${gl('GenRank.com에서 보기', grLink)}</small></li>`;
 }
 
 const head = (site, day) => `<header><a class="d" href="${site.base}">거기 문 열었어요?</a><button type="button" class="sw" role="switch" aria-label="복도 불" aria-checked="${day ? 'true' : 'false'}"><span>복도 불</span><i></i></button></header>`;
@@ -97,7 +177,7 @@ function why(d, today, all = false) {
 
 const said = (site, d, q, today) => {
   const days = d.st.s === 'g' ? null : daysOpen(d.p, site.weeks[0], today);
-  return `최근 4주 AI 답 ${q.answers}개 중 ${d.n}개에 이 이름이 나왔어요.${days != null ? `<br>${weekLabel(site.weeks[0])}부터 원서 받은 날은 ${days}일.` : ''}`;
+  return `${esc(hitsText(q, d))}${days != null ? `<br>${weekLabel(site.weeks[0])}부터 원서 받은 날은 ${days}일.` : ''}`;
 };
 
 export function act(d) {
@@ -128,26 +208,21 @@ export function weekBars(site, q, p, today) {
 }
 const toldFor = (site, p, q) => p.told && p.told.week === site.weeks[site.weeks.length - 1] && p.told.q === q.key;
 
-// Sunflower 700 23px, 글자 사이 -0.46px에서 잰 한 글자 폭으로 줄 폭을 어림한다
-const lineW = t => [...t].reduce((a, c) => a + (/[가-힣]/.test(c) ? 20.24 : /[0-9]/.test(c) ? 12.42 : /[A-Z]/.test(c) ? 12.71 : /[a-z]/.test(c) ? 9.94 : c === ' ' ? 4.6 : 5.59), 0);
-
-// 첫 화면에서 찾은 것(정한모양.md 2차 3번). 복도 바로 아래, 이야기 칸 위
+// 첫 화면에서 찾은 것(정한모양.md 5차 ②). 두드리기 단추 아래. 답 몇 편 중 몇 편이 원서 날짜를 말하지 않았나, 예로 한 문
 export function finding(site, q, L, today) {
-  const last = weekLabel(site.weeks[site.weeks.length - 1]);
-  const f = pickFinding(L, q.ai, site.weeks, today), m = mentionSums(L);
-  const sum = `<p class="sum">이 질문의 답에 문 이름이 ${m.all}번 나왔는데, <b>지금 원서 받는 문은 ${m.open}번</b>이었어요.</p>`;
-  if (!L.length) return '';
-  if (!f) return `<div class="w"><section class="find" aria-label="이 질문에서 찾은 것"><div><p class="fl">이 질문에서 찾은 것, ${last}</p>${sum}</div></section></div>`;
-  const d = f.d, W = weekBars(site, q, d.p, today);
-  const named = f.k === f.measured ? `${f.measured}주 내내` : `재 본 ${f.measured}주 중 ${f.k}주`;
-  // 첫 줄이 폰 글 칸(390 폭, 350px)을 넘으면 폰만 이름 줄로 나눈다(질문8개-0130/정한자리.md). PC는 지금 꼴
-  const pcT = `${nm(d.p.name)}, ${named} 권했는데<br>원서 받은 날은 ${f.days}일`;
-  const title = lineW(`${d.p.name}, ${named} 권했는데`) > 350
-    ? `<span class="tpc">${pcT}</span><span class="tph">${nm(d.p.name)},<br>${f.k === f.measured ? '매주' : `${f.k}주`} 권했는데 원서 받은 날은 ${f.days}일</span>` : pcT;
-  const tt = toldFor(site, d.p, q) ? esc(d.p.told.text.replace(/ 말한 곳은.*$/, '').replace(/답에서/, '주에').replace('하지 않았어요', '안 했어요')) : '';
-  // PC는 회색 줄 안 그대로(.tl), 폰은 두 줄 칸 바로 아래 새 줄(.ck2). 보이는 건 늘 하나(style.css 12/26)
-  const told = tt ? `<p class="ck ck2">${tt}</p>` : '', inl = tt ? `<span class="tl"> ${tt}</span>` : '';
-  return `<div class="w"><section class="find" data-k="${esc(d.key)}" aria-label="이 질문에서 찾은 것"><div><p class="fl">이 질문에서 찾은 것, ${last}</p><h2 class="d">${title}</h2><p class="ck">최근 4주 답 ${q.answers}개 중 ${d.n}개에 나왔어요.${inl}</p></div><div>${W.html}${told}${sum}<p class="lks"><a href="${esc(doorHref(site, d, q))}">이 문 보기</a>${gl('GenRank.com 주별 기록', grQ(q.slug))}</p></div></section></div>`;
+  const da = q.da, W9 = (q.pw || []).slice(-12), n = W9.filter(w => !w.miss).length;
+  if (!L.length || !da || !da.ans) return '';
+  const said = da.said.length;
+  const f = pickFinding(L, q.ai, site.weeks, today), d = f && f.d;
+  let ex = '';
+  if (d) {
+    const [k, o] = hitsOf(q, d.key);
+    if (k) ex = ` ${esc(d.p.name)}${eun(d.p.name)} ${k}편에 나왔는데, 그 답을 받은 날 문이 열려 있던 적은 ${o}번이에요.${d.st.s === 'x' ? ` ${d.st.year}년에 문을 안 열었어요.` : ''}`;
+  }
+  const tt = d && toldFor(site, d.p, q) ? `<p class="ck ck2">${esc(d.p.told.text.replace(/ 말한 곳은.*$/, '').replace(/답에서/, '주에').replace('하지 않았어요', '안 했어요'))}</p>` : '';
+  const list = said ? `<details class="dsaid"><summary>날짜를 말한 답 ${said}편</summary><ul>${da.said.map(x => `<li><q>${esc(x.text)}</q><small>${esc(x.model)}, ${weekLabel(x.week)}. ${gl('GenRank.com 질문 쪽', grQ(q.slug))}</small></li>`).join('')}</ul></details>` : '';
+  const right = d ? `<div>${weekBars(site, q, d.p, today).html}${tt}<p class="lks"><a href="${esc(doorHref(site, d, q))}">이 문 보기</a>${gl('GenRank.com 주별 기록', grQ(q.slug))}</p></div>` : `<div><p class="lks">${gl('GenRank.com 주별 기록', grQ(q.slug))}</p></div>`;
+  return `<div class="w"><section class="find"${d ? ` data-k="${esc(d.key)}"` : ''} aria-label="이 질문에서 찾은 것"><div><p class="fl">이 질문에서 찾은 것, ${n}주 답 ${da.ans}편</p><h2 class="d">AI 답 ${da.ans}편 중 ${da.ans - said}편은<br>원서를 언제 내는지 말하지 않았어요</h2><p class="ck">날짜나 달을 말한 답은 ${said}편이에요.${ex}</p>${list}</div>${right}</section></div>`;
 }
 
 // 문 두드리기 쪽지(정한모양.md 2차 5번). AI가 한 말과 문 안의 대답. 답 원문이 없으면 null
@@ -165,16 +240,19 @@ export function slip(site, d, q) {
 }
 
 // 기다리기 한 문 띠(정한모양.md 2차 2번). items: 기기에 둔 [{key, day, s}], seen: 지난번 본 마지막 측정 주
-export function backBand(site, items, today, seen, all = false) {
+export function backBand(site, items, today, seen, all = false, q = null) {
+  const last0 = site.weeks[site.weeks.length - 1], fresh = seen && last0 > seen;
+  const lw = q && (q.pw || [])[q.pw.length - 1];
+  const news = fresh ? `새 측정 ${weekLabel(last0)}가 들어왔어요.${lw && lw.week === last0 && lw.k - lw.o > 0 ? ` AI가 또 닫힌 문을 ${lw.k - lw.o}번 가리켰어요.` : ''}` : '';
   const rows = items.map(it => {
     const p = site.programs[it.key]; if (!p) return null;
     const q = site.questions.find(x => x.key === p.home), d = doorFor(site, it.key, q, today);
     return { it, d, q, now: d.st.s === 'o' && it.s !== 'o' };
   }).filter(Boolean).sort((a, b) => b.now - a.now);
-  if (!rows.length) return '';
+  if (!rows.length) return news ? `<section class="back" aria-label="새 측정"><p class="bh">${news}</p></section>` : '';
   const days = [...new Set(rows.map(r => r.it.day))];
   const last = site.weeks[site.weeks.length - 1];
-  const head = `${days.length === 1 ? `${md(days[0])}에 ` : ''}기다리기 한 문 ${rows.length}개${seen && last > seen ? `. 새 측정 ${weekLabel(last)}가 들어왔어요` : ''}`;
+  const head = `${news ? news + ' ' : ''}${days.length === 1 ? `${md(days[0])}에 ` : ''}기다리기 한 문 ${rows.length}개`;
   const show = all || rows.length <= 4 ? rows : rows.slice(0, 3);
   const li = ({ d, q, now }) => `<li class="r"><i class="k ${now ? 'o' : d.st.s === 'g' ? 'x' : d.st.s}"></i><a class="go" href="${esc(doorHref(site, d, q))}">${nm(d.p.name)}</a><span class="s${now ? ' y' : ''}">${now ? '열렸어요' : d.st.s === 'o' ? '열려 있어요' : d.st.s === 'c' ? '아직 닫힘' : esc(d.t.r)}</span><small>${now || d.st.s === 'o' ? `${d.st.deadline ? `${md(d.st.deadline)}까지 받아요.` : '마감 없이 받아요.'} ${d.p.url ? gl('원서 쓰러 가기', d.p.url) : ''}` : d.st.s === 'c' ? esc(d.st.next ? d.t.st.replace(/^닫힘\. /, '') : '다음 날짜는 아직 몰라요') : esc(d.t.st)}</small></li>`;
   return `<section class="back" aria-label="기다리는 문"><p class="bh">${head}</p><ul>${show.map(li).join('')}</ul>${show.length < rows.length ? `<button type="button" class="lk" data-more>${rows.length - 3}개 더 보기</button>` : ''}</section>`;
@@ -201,7 +279,8 @@ const btnW = t => [...t].reduce((a, c) => a + (/[가-힣]/.test(c) ? 17 : /[0-9A
 export const knockFull = (no, name) => `${no ? `${no}호 ` : ''}${name} 두드리기`;
 // 처음 그릴 때만 쓰는 어림. 화면에서는 app.mjs fitKb가 원래 이름부터 실제 폭으로 다시 잰다
 export const knockLabel = (no, name) => { const full = knockFull(no, name); return btnW(full) > 270 ? `${no ? `${no}호 ` : ''}두드리기` : full; };
-export const knockBtn = (no, name) => `<div class="w kbw"><button type="button" class="kb" data-kb aria-label="${esc(`${no ? `${no}호 ` : ''}${name} 문 두드리기`)}">${KNOCK_SVG}<span>${esc(knockLabel(no, name))}</span></button></div>`;
+export const waitable = d => ['c', 'x', 'u'].includes(d.st.s);
+export const knockBtn = (no, d) => { const name = d.p.name; return `<div class="w kbw"><button type="button" class="kb" data-kb aria-label="${esc(`${no ? `${no}호 ` : ''}${name} 문 두드리기`)}">${KNOCK_SVG}<span>${esc(knockLabel(no, name))}</span></button><button type="button" class="b2 wt kw" data-w="${esc(d.key)}" data-l="이 문 기다리기" aria-pressed="false"${waitable(d) ? '' : ' hidden'}>이 문 기다리기</button></div>`; };
 // 두드린 뒤 한 줄. 기기에 따라 app.mjs가 고른다(센서 있음, 센서 없음)
 export const TAP = { phone: '다음엔 폰 뒤를 똑똑 두드려도 이 문이 대답해요.', pc: '다음엔 K를 두 번 눌러도 돼요.' };
 
@@ -254,10 +333,10 @@ export function board(site, q, L, H) {
 
 export function homeBody(site, qi, today, day = false) {
   const q = site.questions[qi], L = doorsFor(site, q, today), H = headline(site, q, L);
-  const runPad = '';
+  const HW = L.length ? hallWeek(site, q, L, today) : null;
   return `<div class="w">${head(site, day)}<nav class="q" aria-label="AI에게 물은 말">${site.questions.map((x, i) => `<a role="button" href="${esc(qHref(site, x))}" data-qi="${i}" aria-pressed="${i === qi}">${esc(x.chip)}</a>`).join('')}</nav><div id="back"></div><h1 class="d">${H.h1}</h1>${H.empty ? '' : `<p class="line">${LINE}</p>`}${H.empty ? `<div class="act" style="max-width:400px"><a class="b1" href="${esc(site.base)}">무료 질문의 문 보기</a></div>` : ''}</div>
-<div class="hall"><div class="run"${runPad}>${L.map((d, i) => door(d, d.st.s === 'o' ? 'shut' : '', 101 + i)).join('')}</div></div>
-<div class="w" id="bandat">${staleBand(site, today)}</div>${L.length ? knockBtn(101, L[0].p.name) + '<div class="w"><div id="porch" aria-live="polite"></div></div>' : ''}${finding(site, q, L, today)}
+<div class="hall"><div class="run">${L.map((d, i) => door(d, d.st.s === 'o' ? 'shut' : '', 101 + i, HW && HW.doors[d.key])).join('')}</div></div>
+${HW ? railHtml(railData(site, HW), site.repo) : ''}<div class="w" id="bandat">${staleBand(site, today)}</div>${L.length ? knockBtn(101, L[0]) + '<div class="w"><div id="porch" aria-live="polite"></div></div>' : ''}${finding(site, q, L, today)}
 <div class="w two"><section class="card" id="card" aria-live="polite">${L[0] ? card(site, L[0], q, today) : ''}</section><div>${L.length ? board(site, q, L, H) : ''}
 <details ${H.n ? '' : 'open'} id="free"><summary>원서 없이 바로 듣는 곳 ${q.free.length}개</summary><p>${q.free.map(esc).join(', ') || '없어요'}</p><p class="ck">뽑지 않고 늘 들을 수 있어서 문으로 세지 않았어요.</p></details>
 <details><summary>문으로 세지 않은 이름 ${q.not.length}개</summary><p>${q.not.map(esc).join(', ') || '없어요'}</p><p class="ck">제도나 신청 사이트, 회사와 기관 이름, 해외에 살아야 들을 수 있는 과정이에요. 최근 4주 답에 한 번만 나온 이름도 세지 않았어요.</p></details></div></div><div class="w">${foot(site, today)}</div>`;
@@ -314,7 +393,14 @@ export function ogBody(site, qi, key, today) {
     list = [d, ...L.filter(x => x !== d)];
     const s = d.st.s, n = esc(d.p.name);
     lines = s === 'x' ? `${n}는<br>${d.st.year}년에 문을 안 열었어요` : s === 'o' ? `${n}, 지금 열려 있어요<br>${esc(d.t.r)}` : s === 'c' ? `${n}, 지금은 닫혔어요<br>${esc(d.t.st.replace(/^닫힘\. /, ''))}` : s === 'g' ? `${n}는<br>더는 안 뽑아요` : `${n}, 열렸을까요?<br>아직 확인하지 못했어요`;
-  } else lines = headline(site, q, L).h1;
+  } else { // 첫 쪽: 다 돈 끝 그림 위에 숫자 두 줄(정한모양.md 5차 ①)
+    const HW = L.length && hallWeek(site, q, L, today);
+    if (HW) {
+      const t = countText(railData(site, HW)), i = hallStart(HW, L, 7);
+      return `<div style="width:1200px;height:630px;overflow:hidden;background:var(--wall)"><h1 class="d" style="font-size:66px;line-height:1.2;margin:0;padding:40px 60px 0;white-space:nowrap">${esc(t.l1)}<br><u style="text-decoration:none;box-shadow:inset 0 -14px 0 color-mix(in srgb,var(--light) 55%,transparent)">${esc(t.l2)}</u></h1><div class="hall" style="zoom:1.25;position:absolute;left:0;right:0;bottom:0"><div class="run" style="padding-left:48px">${L.slice(i, i + 8).map((d, j) => door(d, '', 101 + i + j, HW.doors[d.key])).join('')}</div></div></div>`;
+    }
+    lines = headline(site, q, L).h1;
+  }
   return `<div style="width:1200px;height:630px;overflow:hidden;background:var(--wall)"><h1 class="d" style="font-size:66px;line-height:1.2;margin:0;padding:40px 60px 0;white-space:nowrap">${lines}</h1><div class="hall" style="zoom:1.25;position:absolute;left:0;right:0;bottom:0"><div class="run" style="padding-left:48px">${list.slice(0, 9).map(d => door(d)).join('')}</div></div></div>`;
 }
 

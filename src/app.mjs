@@ -1,6 +1,6 @@
 // 브라우저에서 누른 뒤의 일. 처음 화면은 정적 HTML이고, 같은 view 함수로 다시 그린다.
-import { todayKST } from './domain.mjs';
-import { homeBody, doorBody, doorsFor, doorFor, card, icsText, qHref, doorHref, slip, backBand, alertBand, staleBand, weekLabel, TAP, porch, knockFull } from './view.mjs';
+import { todayKST, bestRun, fitDoors } from './domain.mjs';
+import { homeBody, doorBody, doorsFor, doorFor, card, icsText, qHref, doorHref, slip, backBand, alertBand, staleBand, weekLabel, TAP, porch, knockFull, feet, countHtml, railText, railValue, waitable } from './view.mjs';
 import { knockEar, pressTwice, TWICE } from './knock.mjs';
 
 const R = document.documentElement, B = document.body;
@@ -18,7 +18,7 @@ const waits = () => store('wait') || {};
 let backKeys = null, seenWeek = null; // 이번에 열 때 띠에 올린 문, 지난번 본 마지막 주
 function syncWait() {
   const W = waits();
-  document.querySelectorAll('[data-w]').forEach(b => { const on = !!W[b.dataset.w]; b.setAttribute('aria-pressed', String(on)); b.textContent = on ? '기다리는 중' : '기다리기'; });
+  document.querySelectorAll('[data-w]').forEach(b => { const on = !!W[b.dataset.w]; b.setAttribute('aria-pressed', String(on)); b.textContent = on ? '기다리는 중' : b.dataset.l || '기다리기'; });
 }
 function drawBack(all = false) {
   const box = document.getElementById('back');
@@ -26,7 +26,8 @@ function drawBack(all = false) {
   const W = waits();
   if (!backKeys) backKeys = Object.keys(W);
   const items = backKeys.filter(k => W[k]).map(k => ({ key: k, ...W[k] }));
-  box.innerHTML = backBand(site, items, today, seenWeek, all);
+  const v = (B.dataset.view || '').split(':');
+  box.innerHTML = backBand(site, items, today, seenWeek, all, v[0] === 'home' ? site.questions[+v[1]] : null);
   box.querySelector('[data-more]')?.addEventListener('click', () => drawBack(true));
 }
 function toggleWait(b, d) {
@@ -170,6 +171,108 @@ addEventListener('keydown', e => {
   if (t - lastK < 600) { lastK = 0; knockNow?.(); } else lastK = t;
 });
 
+// ---- 5차(정한모양.md 5차): 복도 9주 돌림, 주 줄, 숫자 두 줄 ----
+// 값은 정적 HTML에 실려 있다(문 data-r 주별 상태, data-f 주별 발자국, .wkr data-p 주별 숫자). 자료를 받기 전에도 돈다
+let selWeek = null, runT = [], running = false, runUpto = null;
+const wkP = () => { const e = document.querySelector('.wkr'); try { return e ? JSON.parse(e.dataset.p) : null; } catch (x) { return null; } };
+// i: 보일 주, o: {feet: 발자국 보임, upto: 돌리는 중 쌓인 주, sel: 사람이 고른 주}
+function frame(i, o = {}) {
+  const P = wkP(); if (!P) return;
+  const last = P.w.length - 1, drop = o.feet !== false;
+  document.querySelectorAll('.hall .door[data-f]').forEach(d => {
+    if (d.dataset.c == null) d.dataset.c = d.className.replace(/\b(shut|sel|knock2?|answer|past)\b/g, '').replace(/\s+/g, ' ').trim();
+    const sel = d.classList.contains('sel');
+    const st = d.dataset.r[i];
+    d.className = (i === last ? d.dataset.c : `door past ${st === 'o' ? 'open' : st === '?' ? 'unk' : ''}`) + (sel ? ' sel' : '');
+    const c = (d.dataset.f.split(';')[i] || '0,0').split(',').map(Number);
+    const fp = d.querySelector('.fps');
+    if (!fp) return;
+    fp.innerHTML = o.feet === false ? '' : feet(c, d.dataset.s === '1', i === last && o.sel == null ? d.dataset.x || '' : '');
+    if (drop && !reduce) { fp.classList.remove('drop'); void fp.offsetWidth; fp.classList.add('drop'); }
+  });
+  const box = document.querySelector('.cnt');
+  if (box) {
+    box.style.visibility = o.feet === false ? 'hidden' : '';
+    box.innerHTML = countHtml(P, P.r, o.sel ?? null, o.upto ?? null);
+  }
+  const rail = document.querySelector('.rail');
+  if (rail) {
+    rail.querySelectorAll('.dt').forEach((e, j) => e.classList.toggle('on', j === i));
+    rail.setAttribute('aria-valuenow', i); rail.setAttribute('aria-valuetext', railValue(P, i));
+    document.querySelector('.wkl').innerHTML = railText(P, o.sel ?? (o.upto != null && o.upto < last ? o.upto : null));
+  }
+}
+function endRun() {
+  if (!running) return;
+  runT.forEach(clearTimeout); runT = []; running = false; runUpto = null;
+  document.querySelector('.hall')?.classList.remove('rolling');
+  const P = wkP(); if (P) frame(P.w.length - 1);
+}
+// from: 처음 보일 주(처음 온 기기는 0, 새 주만 들어온 기기는 지난번 본 주)
+function runWeeks(from) {
+  const P = wkP(); if (!P) return;
+  const last = P.w.length - 1;
+  delete R.dataset.run;
+  if (from >= last) return frame(last);
+  running = true;
+  document.querySelector('.hall')?.classList.add('rolling');
+  if (from === 0) frame(0, { feet: false, upto: 0 }); else frame(from, { upto: from });
+  // 0.6초 쉬고 0.45초마다 한 주(정한모양.md 5차 처음 여는 움직임)
+  for (let j = from === 0 ? 0 : from + 1, t = 600; j <= last; j++, t += 450) runT.push(setTimeout(() => { runUpto = j; j === last ? (running = false, document.querySelector('.hall')?.classList.remove('rolling'), frame(last)) : frame(j, { upto: j }); }, t));
+}
+// 돌리는 중 화면 아무 데나 누르거나 굴리면 바로 끝 그림
+['pointerdown', 'wheel', 'keydown', 'touchstart'].forEach(t => addEventListener(t, endRun, { capture: true, passive: true }));
+function setWeek(i) {
+  const P = wkP(); if (!P) return;
+  const last = P.w.length - 1;
+  i = Math.max(0, Math.min(last, i));
+  selWeek = i === last ? null : i;
+  frame(i, selWeek == null ? {} : { sel: i });
+}
+// 주 줄: 누르기, 끌기(가까운 주로 붙음), ← → Home End. 복도 옆 굴림과 따로 논다(touch-action: pan-y)
+function wireRail() {
+  const rail = document.querySelector('.rail'); if (!rail) return;
+  const P = wkP(), last = P.w.length - 1;
+  const at = x => { const r = rail.getBoundingClientRect(); return Math.min(last, Math.max(0, Math.floor((x - r.left) / (r.width / (last + 2))))); };
+  // 손가락은 누르고 뗐을 때나 옆으로 끌 때만 주를 바꾼다. 세로로 밀면 쪽이 구르고(pan-y, pointercancel) 주는 그대로
+  let cur = null, x0 = 0, y0 = 0, drag = false;
+  rail.onpointerdown = e => { endRun(); x0 = e.clientX; y0 = e.clientY; drag = e.pointerType === 'mouse'; cur = at(e.clientX); if (drag) { rail.setPointerCapture?.(e.pointerId); setWeek(cur); } };
+  rail.onpointermove = e => {
+    if (cur == null) return;
+    if (!drag) { if (Math.abs(e.clientX - x0) < 8 || Math.abs(e.clientX - x0) < Math.abs(e.clientY - y0)) return; drag = true; rail.setPointerCapture?.(e.pointerId); }
+    const i = at(e.clientX); if (i !== cur || selWeek == null && i !== wkP().w.length - 1) { cur = i; setWeek(i); }
+  };
+  rail.onpointerup = e => { if (cur != null && !drag && Math.abs(e.clientY - y0) < 10) setWeek(at(e.clientX)); cur = null; drag = false; };
+  rail.onpointercancel = () => { cur = null; drag = false; };
+  rail.onkeydown = e => {
+    const now = selWeek ?? last, k = e.key;
+    const to = k === 'ArrowLeft' || k === 'ArrowDown' ? now - 1 : k === 'ArrowRight' || k === 'ArrowUp' ? now + 1 : k === 'Home' ? 0 : k === 'End' ? last : null;
+    if (to == null) return;
+    e.preventDefault(); setWeek(to);
+  };
+}
+// 복도 첫 자리: 한 화면에 드는 문 묶음 중 닫힌 날 발자국이 가장 많은 묶음을 가운데에
+function placeHall() {
+  const run = document.querySelector('.hall .run'), N = [...document.querySelectorAll('.hall .door[data-f]')];
+  if (!run || !N.length) return;
+  const closed = N.map(d => d.dataset.s === '1' ? d.dataset.f.split(';').reduce((a, c) => { const [n, o] = c.split(',').map(Number); return a + n - o; }, 0) : 0);
+  const k = Math.min(N.length, fitDoors(run.clientWidth)), i = bestRun(closed, k);
+  const a = N[i].offsetLeft, b = N[i + k - 1].offsetLeft + N[i + k - 1].offsetWidth;
+  run.scrollLeft = Math.max(0, (a + b) / 2 - run.clientWidth / 2);
+}
+function hallInit({ first = false, place = true } = {}) {
+  const P = wkP(); if (!P) { delete R.dataset.run; return; }
+  wireRail();
+  if (place) placeHall();
+  if (first) {
+    const last = P.w.length - 1, seen = store('seenWeek'), lastW = P.w[last][0];
+    const from = reduce || FORCE || seen === lastW ? last : seen ? Math.max(0, P.w.findIndex(w => w[0] === seen)) : 0;
+    return runWeeks(seen && P.w.findIndex(w => w[0] === seen) < 0 ? last : from);
+  }
+  if (running) return frame(runUpto ?? 0, runUpto == null ? { feet: false } : { upto: runUpto });
+  if (selWeek != null && selWeek < P.w.length - 1) frame(selWeek, { sel: selWeek });
+}
+
 function light() {
   const s = document.querySelector('.sw');
   if (s) s.setAttribute('aria-checked', String(isDay())); // 정적 HTML은 늘 꺼짐이라 지금 것으로 맞춘다
@@ -230,6 +333,7 @@ function home(qi, { render = false, push = false } = {}) {
     B.dataset.view = `home:${qi}`;
     document.querySelector('.q').scrollLeft = x;
     document.title = homeTitle(q);
+    hallInit({ place: history.state?.k == null });
     if (push) { history.pushState(null, '', qHref(site, q)); document.querySelector('.q [aria-pressed=true]').focus({ preventScroll: true }); }
   }
   showChip();
@@ -253,6 +357,8 @@ function home(qi, { render = false, push = false } = {}) {
     // 두드리기 단추는 밑줄 그은 문을 따라간다. 다른 문 장면이 떠 있으면 접는다
     const kb = document.querySelector('[data-kb]');
     if (kb) { kb.setAttribute('aria-label', `${101 + i}호 ${L[i].p.name} 문 두드리기`); fitKb(kb, i); }
+    const kw = document.querySelector('.kbw [data-w]');
+    if (kw) { kw.dataset.w = L[i].key; kw.hidden = !waitable(L[i]); kw.onclick = () => toggleWait(kw, L[i]); syncWait(); }
     const pk = document.querySelector('#porch .porch');
     if (pk && pk.dataset.k !== L[i].key) closePorch();
     if (far !== 0) {
@@ -438,6 +544,7 @@ if (B.dataset.view === '404') light();
 else if (B.dataset.view !== 'none') { // 없는 쪽은 그대로 둔다
   light();
   showChip();
+  if (B.dataset.view.startsWith('home')) hallInit({ first: true });
   openDoors();
   addEventListener('click', onEarly, true);
   load();
