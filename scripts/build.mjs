@@ -133,6 +133,6 @@ fs.writeFileSync(path.join(OUT, '.nojekyll'), '');
 
 console.log(`만듦 ${today}: 질문 ${site.questions.length}, 문 쪽 ${Object.keys(site.programs).length}, 주 ${weeks[0]}~${weeks[weeks.length - 1]}`);
 console.log(`5차 셈: 여덟 질문 합 가리킴 ${site.all8.k}, 그날 열림 ${site.all8.o}, 닫힌 날 ${site.all8.k - site.all8.o}, 모집 기간을 다 확인한 문 ${site.sure}곳`);
-for (const q of site.questions) console.log(` ${q.chip}: 9주 가리킴 ${sumWeeks(q.pw).k}/열림 ${sumWeeks(q.pw).o}, 문 이름 나온 답 ${q.da.ans}, 날짜 말한 답 ${q.da.said.length}`);
+for (const q of site.questions) console.log(` ${q.chip}: 최근 주 가리킴 ${sumWeeks(q.pw).k}/열림 ${sumWeeks(q.pw).o}, 문 이름 나온 답 ${q.da.ans}, 날짜 말한 답 ${q.da.said.length}`);
 for (const q of site.questions) console.log(` ${q.chip}: 답 ${q.answers}, 문 ${q.doors.length}, 바로 듣는 곳 ${q.free.length}, 안 센 이름 ${q.not.length}, 열린 문 ${doorsFor(site, q, today).filter(d => d.st.s === 'o').length}`);
 if (unclassified.size) console.log('표에 없는 이름(확인 안 된 문으로 셈):', [...unclassified].map(([n, k]) => `${n}(${k})`).join(', '));
