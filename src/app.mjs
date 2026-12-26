@@ -1,7 +1,7 @@
 // 브라우저에서 누른 뒤의 일. 처음 화면은 정적 HTML이고, 같은 view 함수로 다시 그린다.
 import { todayKST } from './domain.mjs';
 import { homeBody, doorBody, doorsFor, doorFor, card, icsText, qHref, doorHref, slip, backBand, alertBand, staleBand, weekLabel, TAP, porch, knockFull } from './view.mjs';
-import { knockEar } from './knock.mjs';
+import { knockEar, pressTwice, TWICE } from './knock.mjs';
 
 const R = document.documentElement, B = document.body;
 const reduce = matchMedia('(prefers-reduced-motion:reduce)').matches;
@@ -276,14 +276,9 @@ function home(qi, { render = false, push = false } = {}) {
     const refit = () => { const i = N.findIndex(e => e.classList.contains('sel')); if (i >= 0 && kb.isConnected) fitKb(kb, i); };
     document.fonts?.ready.then(refit); onresize = refit; // 글꼴이 늦게 오거나 폭이 바뀌면 다시 잰다
   }
-  // 두 번 누르기(정한모양.md 2차 5번): 첫 누르기 뒤 0.4초는 복도를 굴리지 않고, 그 안의 두 번째 누르기는 옆문에 닿아도 처음 누른 문이 받는다
-  const TWICE = 400;
-  let lastT = 0, lastI = -1;
-  N.forEach((e, i) => e.onclick = () => {
-    const t = performance.now();
-    if (t - lastT < TWICE && lastI >= 0) { const j = lastI; lastT = 0; lastI = -1; knockAt(j); }
-    else { lastT = t; lastI = i; pick(i, undefined, TWICE); }
-  });
+  // 두 번 누르기(SPEC A16): 같은 문일 때만 두드린다. 그 시간 안에는 복도를 굴리지 않아 두 번째 누르기도 같은 문에 닿는다
+  const again = pressTwice();
+  N.forEach((e, i) => e.onclick = () => again(i, performance.now()) ? knockAt(i) : pick(i, undefined, TWICE));
   knockNow = () => { const i = N.findIndex(e => e.classList.contains('sel')); if (i >= 0) knockAt(i); };
   drawBack();
   document.querySelectorAll('.q a').forEach(b => b.onclick = ev => {

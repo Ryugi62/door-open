@@ -87,3 +87,14 @@ function calmAvg(hist, t, ms, min, after) {
   }
   return span ? sum / span : 0;
 }
+
+// 문 두 번 누르기: 같은 것을 ms 안에 다시 누를 때만 true. 다른 것을 누르면 거기서 새로 센다
+export const TWICE = 600;
+export function pressTwice(ms = TWICE) {
+  let id = null, at = 0;
+  return (what, t) => {
+    const hit = what === id && t - at < ms;
+    id = hit ? null : what; at = t;
+    return hit;
+  };
+}

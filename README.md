@@ -17,7 +17,7 @@
 | 새로움 | 두드리면 문 앞 9주 발자국(AI가 권한 주, 원서 받은 주) | [src/view.mjs](src/view.mjs) porch, [src/domain.mjs](src/domain.mjs) porchSteps, porchTitle |
 | 데이터 쓰기 | 찾은 것 두 줄 칸, 문 쪽, 쪽지의 AI 답 한 문장 | [scripts/fetch.mjs](scripts/fetch.mjs), [scripts/build.mjs](scripts/build.mjs) |
 | 디자인 | 아래 화면 규칙 표, 폰 첫 화면 자리 표, 폭마다 잰 기록 | [public/style.css](public/style.css), [docs/phone.md](docs/phone.md) |
-| 안정성 | 실행 방법, 시험 41개, 안내 화면 | [tests/](tests/), [.github/workflows/weekly.yml](.github/workflows/weekly.yml) |
+| 안정성 | 실행 방법, 시험 42개, 안내 화면 | [tests/](tests/), [.github/workflows/weekly.yml](.github/workflows/weekly.yml) |
 
 ## 실행 방법
 ```

@@ -161,3 +161,16 @@ test('A15 첫 화면은 한 줄과 두드리기 단추 하나, 방법 띠 없음
   assert.match(h, /<button[^>]*class="kb"[^>]*>.*101호 [^<]+ 두드리기/);
   assert.match(h, /class="line">퇴사하고 AI에게 부트캠프를 물은 밤, 원서\u00a0쓰기\u00a0전에\./);
 });
+
+// 문 두 번 누르기(SPEC A16). 12/26 검수: 101호를 누르고 0.3초 뒤 102호를 누르면 101호가 두드려졌다
+import { pressTwice } from '../src/knock.mjs';
+test('A16 같은 문을 0.6초 안에 두 번 누를 때만 두드린다', () => {
+  const run = rows => { const p = pressTwice(); return rows.map(([i, t]) => p(i, t)); };
+  assert.deepEqual(run([[0, 50], [0, 350]]), [false, true]);
+  assert.deepEqual(run([[0, 50], [0, 649]]), [false, true]);
+  assert.deepEqual(run([[0, 50], [0, 650]]), [false, false], '0.6초가 지나면 다시 고르기');
+  assert.deepEqual(run([[0, 50], [1, 350]]), [false, false], '다른 문은 고르기');
+  assert.deepEqual(run([[0, 50], [1, 250], [1, 450]]), [false, false, true], '뒤에 고른 문을 이어 두드린다');
+  assert.deepEqual(run([[0, 50], [1, 250], [0, 450]]), [false, false, false], '돌아와도 두 번이 아니다');
+  assert.deepEqual(run([[0, 50], [0, 200], [0, 350]]), [false, true, false], '세 번째는 새로 센다');
+});
